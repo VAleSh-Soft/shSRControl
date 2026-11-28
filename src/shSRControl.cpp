@@ -142,6 +142,7 @@ static String ntp_server1 = "ru.pool.ntp.org";
 static String ntp_server2 = "pool.ntp.org";
 static String ntp_server3 = "time.google.com";
 static time_t tz_offset = 10800;
+static int8_t led_for_time_pin = -1;
 
 static String module_description = "";
 static String module_name = "";
@@ -806,6 +807,16 @@ bool shRelayControl::loadConfig(srModuleType _mdl)
   return (load_config_file(_mdl));
 }
 
+void shRelayControl::setLedForTime(int8_t _pin)
+{
+  led_for_time_pin = _pin;
+  if (led_for_time_pin >= 0)
+  {
+    pinMode(led_for_time_pin, OUTPUT);
+    digitalWrite(led_for_time_pin, HIGH);
+  }
+}
+
 void shRelayControl::setTimeToModule(time_t _now)
 {
   set_local_time(_now);
@@ -1316,6 +1327,16 @@ bool shSwitchControl::loadConfig(srModuleType _mdl)
   return (load_config_file(_mdl));
 }
 
+void shSwitchControl::setLedForTime(int8_t _pin)
+{
+  led_for_time_pin = _pin;
+  if (led_for_time_pin >= 0)
+  {
+    pinMode(led_for_time_pin, OUTPUT);
+    digitalWrite(led_for_time_pin, HIGH);
+  }
+}
+
 void shSwitchControl::setTimeToModule(time_t _now)
 {
   set_local_time(_now);
@@ -1817,6 +1838,11 @@ static void checkTasksList(srModuleType _mdl)
 
   if (time(nullptr) > SR_MIN_VALID_TIME)
   {
+    if (led_for_time_pin >= 0)
+    {
+      digitalWrite(led_for_time_pin, !digitalRead(led_for_time_pin));
+    }
+
     ntp_timeout = 30;
     if (tasksArray != NULL && tasksCount > 0)
     {
@@ -1902,6 +1928,11 @@ static void checkTasksList(srModuleType _mdl)
   }
   else
   {
+    if (led_for_time_pin >= 0)
+    {
+      digitalWrite(led_for_time_pin, HIGH);
+    }
+
     if (WiFi.isConnected())
     {
       if (ntp_enabled)

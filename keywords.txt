@@ -55,6 +55,7 @@ getCheckTimer	KEYWORD2
 findRelays	KEYWORD2
 setTimeToModule	KEYWORD2
 getTimeFromModule	KEYWORD2
+setLedForTime	KEYWORD2
 setTimeZoneOffset	KEYWORD2
 getTimeZoneOffset	KEYWORD2
 setNtpData	KEYWORD2

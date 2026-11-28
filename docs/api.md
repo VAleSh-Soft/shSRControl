@@ -611,6 +611,15 @@ time_t getTimeZoneOffset();
 
 <hr>
 
+определение индикаторного светодиода
+```
+void setLedForTime(int8_t _pin);
+```
+здесь:
+- `_pin` - номер пина для подключения светодиода;
+
+<hr>
+
 установка параметров NTP
 ```
 void setNtpData(bool _enabled,
