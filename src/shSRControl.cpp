@@ -12,23 +12,16 @@
 #include "extras/i_page.h"
 #include "extras/t_page.h"
 
-#ifdef SWITCH_RELAY_LOG_OFF
+// ===================================================
 
-#define SR_PRINT(x)
-#define SR_PRINTLN(x)
-
+#ifdef SH_LOG_OFF
+#define SRC_PRINT(x)
+#define SRC_PRINTLN(x)
+#define SRC_PRINT_LOCAL_RELAY_STATE(x, y)
 #else
-
-#define SR_PRINT(x)           \
-  {                           \
-    if (logOnState && serial) \
-      serial->print(x);       \
-  }
-#define SR_PRINTLN(x)         \
-  {                           \
-    if (logOnState && serial) \
-      serial->println(x);     \
-  }
+#define SRC_PRINT(x) src_serial.srcPrint(x)
+#define SRC_PRINTLN(x) src_serial.srcPrintln(x)
+#define SRC_PRINT_LOCAL_RELAY_STATE(x, y) print_local_relay_state(x, y)
 #endif
 
 // ==== имена параметров в запросах/ответах ==========
@@ -154,10 +147,7 @@ static String module_description = "";
 static String module_name = "";
 static bool save_state_of_relay = false;
 
-#ifndef SWITCH_RELAY_LOG_OFF
-static Print *serial = NULL;
-static bool logOnState = true;
-#endif
+static SRC_Serial src_serial;
 
 static shWebServer *http_server = NULL;
 static FS *file_system = NULL;
@@ -186,7 +176,8 @@ static String get_json_string_to_send(const String &_name,
 static void switch_local_relay(int8_t index);
 static void set_local_relay_state(int8_t index, bool state);
 static String get_relay_state(int8_t index);
-#ifndef SWITCH_RELAY_LOG_OFF
+
+#ifndef SH_LOG_OFF
 static void print_local_relay_state(int8_t index, const String &state);
 #endif
 
@@ -348,13 +339,6 @@ void shRelayControl::init(uint8_t _relay_count)
   {
     relayCount = _relay_count;
   }
-
-#ifndef SWITCH_RELAY_LOG_OFF
-  if (Serial != NULL)
-  {
-    serial = &Serial;
-  }
-#endif
 }
 
 bool shRelayControl::addRelay(const String &relay_name,
@@ -429,15 +413,17 @@ uint16_t shRelayControl::getUdpPort()
   return (get_udp_port());
 }
 
-#ifndef SWITCH_RELAY_LOG_OFF
-void shRelayControl::setLogOnState(bool _on, Print *_serial)
+void shRelayControl::setSerialObject(Print *_serial)
 {
-  logOnState = _on;
-  serial = (logOnState) ? _serial : NULL;
+  src_serial.setSerial(_serial);
 }
 
-bool shRelayControl::getLogOnState() { return (logOnState); }
-#endif
+void shRelayControl::setLogOnState(bool _on)
+{
+  src_serial.setLogOnOff(_on);
+}
+
+bool shRelayControl::getLogOnState() { return (src_serial.getLogOnOff()); }
 
 void shRelayControl::setButtonBuzzerState(bool _state, int8_t _pin)
 {
@@ -525,9 +511,7 @@ void shRelayControl::tick()
         bzr.btnBeep(); // одиночный пик на каждое нажатие любой кнопки
         if (relayArray[i].relayCallback != NULL)
         {
-#ifndef SWITCH_RELAY_LOG_OFF
-          print_local_relay_state(i, sr_run_str);
-#endif
+          SRC_PRINT_LOCAL_RELAY_STATE(i, sr_run_str);
           relayArray[i].relayCallback();
         }
         else
@@ -568,7 +552,7 @@ void shRelayControl::respondToRelayCheck(int8_t index)
 {
   if (udp == NULL)
   {
-    SR_PRINTLN(F("The packet could not be sent; no UDP object was specified."));
+    SRC_PRINTLN(F("The packet could not be sent; no UDP object was specified."));
     return;
   }
 
@@ -579,9 +563,9 @@ void shRelayControl::respondToRelayCheck(int8_t index)
                                        relayArray[index].relayDescription,
                                        sr_ok_str,
                                        sr_respond_str);
-    SR_PRINT(relayArray[index].relayName);
-    SR_PRINT(F(": request received, response - "));
-    SR_PRINTLN(sr_ok_str);
+    SRC_PRINT(relayArray[index].relayName);
+    SRC_PRINT(F(": request received, response - "));
+    SRC_PRINTLN(sr_ok_str);
     send_udp_packet(udp->remoteIP(), s.c_str(), s.length());
   }
 }
@@ -672,9 +656,7 @@ void shRelayControl::setState(int8_t relay_index, const String &comm)
     String state = "run";
     if (relayArray[relay_index].relayCallback != NULL)
     {
-#ifndef SWITCH_RELAY_LOG_OFF
-      print_local_relay_state(relay_index, sr_run_str);
-#endif
+      SRC_PRINT_LOCAL_RELAY_STATE(relay_index, sr_run_str);
       relayArray[relay_index].relayCallback();
     }
     else
@@ -972,13 +954,6 @@ void shSwitchControl::init(uint8_t _switch_count)
   {
     relayCount = _switch_count;
   }
-
-#ifndef SWITCH_RELAY_LOG_OFF
-  if (Serial != NULL)
-  {
-    serial = &Serial;
-  }
-#endif
 }
 
 bool shSwitchControl::addRelay(const String &relay_name,
@@ -1012,15 +987,17 @@ uint16_t shSwitchControl::getUdpPort()
   return (get_udp_port());
 }
 
-#ifndef SWITCH_RELAY_LOG_OFF
-void shSwitchControl::setLogOnState(bool _on, Print *_serial)
+void shSwitchControl::setSerialObject(Print *_serial)
 {
-  logOnState = _on;
-  serial = (logOnState) ? _serial : NULL;
+  src_serial.setSerial(_serial);
 }
 
-bool shSwitchControl::getLogOnState() { return (logOnState); }
-#endif
+void shSwitchControl::setLogOnState(bool _on)
+{
+  src_serial.setLogOnOff(_on);
+}
+
+bool shSwitchControl::getLogOnState() { return (src_serial.getLogOnOff()); }
 
 void shSwitchControl::setErrorBuzzerState(bool _state, int8_t _pin)
 {
@@ -1162,9 +1139,9 @@ void shSwitchControl::receiveUdpPacket(int _size)
 #endif
   // если получен запрос на отклик
   {
-    SR_PRINT(module_name);
-    SR_PRINT(F(": request received, response - "));
-    SR_PRINTLN(sr_ok_str);
+    SRC_PRINT(module_name);
+    SRC_PRINT(F(": request received, response - "));
+    SRC_PRINTLN(sr_ok_str);
     String str = get_json_string_to_send(module_name,
                                          sr_switch_module_str,
                                          module_description,
@@ -1181,8 +1158,8 @@ void shSwitchControl::receiveUdpPacket(int _size)
     // если имя пустое - ничего не делаем
     if (arg_name.length() == 0)
     {
-      SR_PRINT(F("Invalid relay name with IP: "));
-      SR_PRINTLN(udp->remoteIP().toString());
+      SRC_PRINT(F("Invalid relay name with IP: "));
+      SRC_PRINTLN(udp->remoteIP().toString());
       return;
     }
 
@@ -1197,28 +1174,28 @@ void shSwitchControl::receiveUdpPacket(int _size)
       {
         switchArray[relay_index].relayDescription = get_argument(_resp, sr_descr_str);
         switchArray[relay_index].relayAddress = udp->remoteIP();
-        SR_PRINT(switchArray[relay_index].relayName);
-        SR_PRINT(F(" found, IP address: "));
-        SR_PRINTLN(switchArray[relay_index].relayAddress);
+        SRC_PRINT(switchArray[relay_index].relayName);
+        SRC_PRINT(F(" found, IP address: "));
+        SRC_PRINTLN(switchArray[relay_index].relayAddress);
       }
       else if (arg_for == sr_switch_str ||
                arg_for == sr_set_on_str ||
                arg_for == sr_set_off_str)
       {
-        SR_PRINT(switchArray[relay_index].relayName);
-        SR_PRINT(F(" response - "));
-        SR_PRINTLN(get_argument(_resp, sr_response_str));
+        SRC_PRINT(switchArray[relay_index].relayName);
+        SRC_PRINT(F(" response - "));
+        SRC_PRINTLN(get_argument(_resp, sr_response_str));
       }
     }
     else
     {
       // ответ на случай, если имя ответившего реле модулю неизвестно
-      SR_PRINT(F("Module "));
-      SR_PRINT(arg_name);
-      SR_PRINT(F(", "));
-      SR_PRINT(get_argument(_resp, sr_descr_str));
-      SR_PRINT(F("; response - "));
-      SR_PRINTLN(get_argument(_resp, sr_response_str));
+      SRC_PRINT(F("Module "));
+      SRC_PRINT(arg_name);
+      SRC_PRINT(F(", "));
+      SRC_PRINT(get_argument(_resp, sr_descr_str));
+      SRC_PRINT(F("; response - "));
+      SRC_PRINTLN(get_argument(_resp, sr_response_str));
     }
   }
 }
@@ -1510,8 +1487,8 @@ static bool get_value_of_argument(const String &_res, const String &_arg, String
   }
   else
   {
-    SR_PRINTLN(F("invalid response data"));
-    SR_PRINTLN(error.f_str());
+    SRC_PRINTLN(F("invalid response data"));
+    SRC_PRINTLN(error.f_str());
   }
 
   if (result)
@@ -1533,10 +1510,10 @@ static bool send_udp_packet(const IPAddress &address, const char *buf, size_t bu
 
   if (!result)
   {
-    SR_PRINT(F("Error sending UDP packet for IP "));
-    SR_PRINT(address);
-    SR_PRINT(F(", remote port: "));
-    SR_PRINTLN((String)udpPort);
+    SRC_PRINT(F("Error sending UDP packet for IP "));
+    SRC_PRINT(address);
+    SRC_PRINT(F(", remote port: "));
+    SRC_PRINTLN((String)udpPort);
   }
 
   return (result);
@@ -1547,7 +1524,7 @@ static bool get_udp_string(String &_str, int _size)
 #if defined(ARDUINO_ARCH_ESP8266)
   if (_size > 1024)
   {
-    SR_PRINTLN(F("Error: too big size of UDP packet"));
+    SRC_PRINTLN(F("Error: too big size of UDP packet"));
     udp->flush();
     return false;
   }
@@ -1555,7 +1532,7 @@ static bool get_udp_string(String &_str, int _size)
   char *res = new (std::nothrow) char[_size + 1];
   if (res == nullptr)
   {
-    SR_PRINTLN(F("Error: memory allocation failed for UDP packet"));
+    SRC_PRINTLN(F("Error: memory allocation failed for UDP packet"));
 #if defined(ARDUINO_ARCH_ESP8266)
     udp->flush();
 #else
@@ -1640,9 +1617,7 @@ static void set_local_relay_state(int8_t index, bool state)
     {
       save_config_file(mtRelay);
     }
-#ifndef SWITCH_RELAY_LOG_OFF
-    print_local_relay_state(index, get_relay_state(index));
-#endif
+    SRC_PRINT_LOCAL_RELAY_STATE(index, get_relay_state(index));
   }
 }
 
@@ -1666,20 +1641,20 @@ static String get_relay_state(int8_t index)
   return (result);
 }
 
-#ifndef SWITCH_RELAY_LOG_OFF
+#ifndef SH_LOG_OFF
 static void print_local_relay_state(int8_t index, const String &state)
 {
   if (relayArray[index].relayName != "")
   {
-    SR_PRINT(relayArray[index].relayName);
+    SRC_PRINT(relayArray[index].relayName);
   }
   else
   {
-    SR_PRINT(F("no name relay index "));
-    SR_PRINT(index);
+    SRC_PRINT(F("no name relay index "));
+    SRC_PRINT(index);
   }
-  SR_PRINT(F(": state - "));
-  SR_PRINTLN(state);
+  SRC_PRINT(F(": state - "));
+  SRC_PRINTLN(state);
 }
 #endif
 
@@ -1702,16 +1677,16 @@ static void set_all_remote_relay_state(bool state)
 
     String st = (state) ? sr_set_on_str : sr_set_off_str;
     String s = get_json_string_to_send(sr_any_str, st);
-    SR_PRINT(F("Sending a request to set the state for all remote relays: "));
-    SR_PRINTLN(st);
-    SR_PRINT(F("Broadcast address: "));
-    SR_PRINTLN(broadcastAddress);
+    SRC_PRINT(F("Sending a request to set the state for all remote relays: "));
+    SRC_PRINTLN(st);
+    SRC_PRINT(F("Broadcast address: "));
+    SRC_PRINTLN(broadcastAddress);
     send_udp_packet(broadcastAddress, s.c_str(), s.length());
   }
   else
   {
     bzr.startBuzzer(3);
-    SR_PRINTLN(F("Failed to send command to remote relay, connection lost"));
+    SRC_PRINTLN(F("Failed to send command to remote relay, connection lost"));
   }
 }
 
@@ -1727,22 +1702,22 @@ static void send_command_for_relay(int8_t index, const String &command)
       {
         String s = get_json_string_to_send(switchArray[index].relayName,
                                            command);
-        SR_PRINTLN(F("Sending a command to remote relay"));
-        SR_PRINT(F("Relay name: "));
-        SR_PRINT(switchArray[index].relayName);
-        SR_PRINT(F("; IP: "));
-        SR_PRINT(switchArray[index].relayAddress);
-        SR_PRINT(F("; command: "));
-        SR_PRINTLN(command);
+        SRC_PRINTLN(F("Sending a command to remote relay"));
+        SRC_PRINT(F("Relay name: "));
+        SRC_PRINT(switchArray[index].relayName);
+        SRC_PRINT(F("; IP: "));
+        SRC_PRINT(switchArray[index].relayAddress);
+        SRC_PRINT(F("; command: "));
+        SRC_PRINTLN(command);
         switchArray[index].relayFound = false;
         send_udp_packet(switchArray[index].relayAddress, s.c_str(), s.length());
       }
       else
       {
         bzr.startBuzzer(2);
-        SR_PRINT(F("Relay "));
-        SR_PRINT(switchArray[index].relayName);
-        SR_PRINTLN(F(" not found!"));
+        SRC_PRINT(F("Relay "));
+        SRC_PRINT(switchArray[index].relayName);
+        SRC_PRINTLN(F(" not found!"));
         find_remote_relays();
       }
     }
@@ -1750,7 +1725,7 @@ static void send_command_for_relay(int8_t index, const String &command)
   else
   {
     bzr.startBuzzer(3);
-    SR_PRINTLN(F("Failed to send command to remote relay, connection lost"));
+    SRC_PRINTLN(F("Failed to send command to remote relay, connection lost"));
   }
 }
 
@@ -1764,9 +1739,9 @@ static void find_remote_relays()
   IPAddress broadcastAddress = get_broadcast_address();
 
   String s = get_json_string_to_send(sr_any_str, sr_respond_str);
-  SR_PRINTLN(F("Sending a request to verify the IP addresses of remote relays"));
-  SR_PRINT(F("Broadcast address: "));
-  SR_PRINTLN(broadcastAddress);
+  SRC_PRINTLN(F("Sending a request to verify the IP addresses of remote relays"));
+  SRC_PRINT(F("Broadcast address: "));
+  SRC_PRINTLN(broadcastAddress);
   send_udp_packet(broadcastAddress, s.c_str(), s.length());
 }
 
@@ -1784,12 +1759,12 @@ static bool start_udp_interaction(WiFiUDP *_udp, uint16_t _udp_port)
 {
   udp = _udp;
   udpPort = _udp_port;
-  SR_PRINT(F("Starting UDP..."));
+  SRC_PRINT(F("Starting UDP..."));
   if (udp->begin(udpPort))
   {
-    SR_PRINTLN(F("OK"));
-    SR_PRINT(F("udp port: "));
-    SR_PRINTLN(udpPort);
+    SRC_PRINTLN(F("OK"));
+    SRC_PRINT(F("udp port: "));
+    SRC_PRINTLN(udpPort);
     if (moduleFlag == mtSwitch)
     {
       // для модуля выключателя выполнить первичный поиск удаленных реле
@@ -1797,7 +1772,7 @@ static bool start_udp_interaction(WiFiUDP *_udp, uint16_t _udp_port)
     }
     return true;
   }
-  SR_PRINTLN(F("unsuccessful"));
+  SRC_PRINTLN(F("unsuccessful"));
   return false;
 }
 
@@ -1885,9 +1860,7 @@ static void checkTasksList(srModuleType _mdl)
             case mtRelay:
               if (relayArray[tasksArray[i].relay_index].relayCallback != NULL)
               {
-#ifndef SWITCH_RELAY_LOG_OFF
-                print_local_relay_state(tasksArray[i].relay_index, sr_run_str);
-#endif
+                SRC_PRINT_LOCAL_RELAY_STATE(tasksArray[i].relay_index, sr_run_str);
                 relayArray[tasksArray[i].relay_index].relayCallback();
               }
               else
@@ -1902,16 +1875,16 @@ static void checkTasksList(srModuleType _mdl)
               break;
             }
 
-            SR_PRINTLN(F("The task has been executed successfully"));
-            SR_PRINT(F("time: "));
-            SR_PRINT(tasksArray[i].time_for_task / 60);
-            SR_PRINT(F(":"));
-            SR_PRINTLN(tasksArray[i].time_for_task % 60);
-            SR_PRINT(F("relay: "));
-            SR_PRINTLN((_mdl == mtRelay) ? relayArray[tasksArray[i].relay_index].relayName
-                                         : switchArray[tasksArray[i].relay_index].relayName);
-            SR_PRINT(F("action: "));
-            SR_PRINTLN(tasksArray[i].action_for_relay ? "on" : "off");
+            SRC_PRINTLN(F("The task has been executed successfully"));
+            SRC_PRINT(F("time: "));
+            SRC_PRINT(tasksArray[i].time_for_task / 60);
+            SRC_PRINT(F(":"));
+            SRC_PRINTLN(tasksArray[i].time_for_task % 60);
+            SRC_PRINT(F("relay: "));
+            SRC_PRINTLN((_mdl == mtRelay) ? relayArray[tasksArray[i].relay_index].relayName
+                                          : switchArray[tasksArray[i].relay_index].relayName);
+            SRC_PRINT(F("action: "));
+            SRC_PRINTLN(tasksArray[i].action_for_relay ? "on" : "off");
 
             if (tasksArray[i].task_repeat == TR_ONCE)
             {
@@ -1979,7 +1952,7 @@ static bool add_task_to_list(shSchedulerData &_task)
   // если лимит количества задач достигнут, больше ничего не делать
   if (tasksCount >= MAX_TASKS_COUNT)
   {
-    SR_PRINTLN(F("Failed to add a task - the task limit has been reached"));
+    SRC_PRINTLN(F("Failed to add a task - the task limit has been reached"));
     return false;
   }
 
@@ -1994,7 +1967,7 @@ static bool add_task_to_list(shSchedulerData &_task)
     // если такая задача найдена, устанавливаем статус задачи в соответствие с
     // _task.task_status и считаем, что задача добавлена успешно
     tasksArray[idx].task_status = _task.task_status;
-    SR_PRINTLN(F("The task already exists, and its status has been updated accordingly"));
+    SRC_PRINTLN(F("The task already exists, and its status has been updated accordingly"));
     return save_config_file(mtTasks);
   }
 
@@ -2010,7 +1983,7 @@ static bool add_task_to_list(shSchedulerData &_task)
   task[sr_rep_str] = (uint8_t)_task.task_repeat;
 
   load_setting(mtTasks, doc);
-  SR_PRINTLN(F("The task has been added successfully"));
+  SRC_PRINTLN(F("The task has been added successfully"));
 
   return save_config_file(mtTasks, doc);
 }
@@ -2029,7 +2002,7 @@ static bool del_task_in_list(uint8_t _idx)
 {
   if (_idx >= tasksCount)
   {
-    SR_PRINTLN(F("Invalid index for task deletion"));
+    SRC_PRINTLN(F("Invalid index for task deletion"));
     return false;
   }
 
@@ -2043,12 +2016,12 @@ static bool del_task_in_list(uint8_t _idx)
   save_config_file(mtTasks, doc);
   if (x - tasksCount == 1)
   {
-    SR_PRINTLN(F("The task has been successfully deleted"));
+    SRC_PRINTLN(F("The task has been successfully deleted"));
     return true;
   }
   else
   {
-    SR_PRINTLN(F("Unsuccessful task deletion"));
+    SRC_PRINTLN(F("Unsuccessful task deletion"));
     return false;
   }
 }
@@ -2070,13 +2043,13 @@ static bool set_task_data(uint8_t _idx, shSchedulerData &_task)
 
     if (find_task(_task) >= 0)
     {
-      SR_PRINTLN(F("A task with these parameters already exists; the change has not been implemented"));
+      SRC_PRINTLN(F("A task with these parameters already exists; the change has not been implemented"));
       return false;
     }
 
     tasksArray[_idx] = _task;
 
-    SR_PRINTLN(F("The new task data has been successfully set"));
+    SRC_PRINTLN(F("The new task data has been successfully set"));
     return save_config_file(mtTasks);
   }
   return false;
@@ -2553,7 +2526,7 @@ static void handleWriteTasksSetting()
   if (!http_server->hasArg(F("plain")))
   {
     http_server->send(400, FPSTR(TEXT_PLAIN), F("NO"));
-    SR_PRINTLN(F("The task list could not be saved - the data was not received"));
+    SRC_PRINTLN(F("The task list could not be saved - the data was not received"));
     return;
   }
 
@@ -2567,7 +2540,7 @@ static void handleWriteTasksSetting()
   if (err || !doc["t_list"].is<JsonArray>())
   {
     http_server->send(400, FPSTR(TEXT_PLAIN), F("BAD JSON"));
-    SR_PRINTLN(F("The task list could not be saved - the JSON data format is incorrect"));
+    SRC_PRINTLN(F("The task list could not be saved - the JSON data format is incorrect"));
     return;
   }
 
@@ -2600,7 +2573,7 @@ static void handleWriteTimeData()
   if (http_server->hasArg(F("plain")) == false)
   {
     http_server->send(400, FPSTR(TEXT_PLAIN), F("BAD JSON"));
-    SR_PRINTLN(F("The time could not be synchronized - the data was not received"));
+    SRC_PRINTLN(F("The time could not be synchronized - the data was not received"));
     return;
   }
 
@@ -2636,7 +2609,7 @@ static void handleWriteTimeData()
   }
   else
   {
-    SR_PRINTLN(F("The time could not be synchronized - the JSON data format is incorrect"));
+    SRC_PRINTLN(F("The time could not be synchronized - the JSON data format is incorrect"));
   }
 
   http_server->send(400, FPSTR(TEXT_PLAIN), F("BAD JSON"));
@@ -2658,7 +2631,7 @@ static void handleWriteNtpData()
   if (!http_server->hasArg(F("plain")))
   {
     http_server->send(400, FPSTR(TEXT_PLAIN), F("NO"));
-    SR_PRINTLN(F("Failed to save NTP data - no data was received"));
+    SRC_PRINTLN(F("Failed to save NTP data - no data was received"));
     return;
   }
 
@@ -2669,7 +2642,7 @@ static void handleWriteNtpData()
   if (err)
   {
     http_server->send(400, FPSTR(TEXT_PLAIN), F("BAD JSON"));
-    SR_PRINTLN(F("Failed to save NTP data - the JSON data format is incorrect"));
+    SRC_PRINTLN(F("Failed to save NTP data - the JSON data format is incorrect"));
     return;
   }
   // читаем новые значения
@@ -2691,7 +2664,7 @@ static void handleSetConfig()
   if (http_server->hasArg(F("plain")) == false)
   {
     http_server->send(400, FPSTR(TEXT_PLAIN), F("Body not received"));
-    SR_PRINTLN(F("Failed to save configuration data, no data"));
+    SRC_PRINTLN(F("Failed to save configuration data, no data"));
     return;
   }
 
@@ -2702,8 +2675,8 @@ static void handleSetConfig()
   DeserializationError error = deserializeJson(doc, json);
   if (error)
   {
-    SR_PRINTLN(F("Failed to save configuration data, invalid json data"));
-    SR_PRINTLN(error.f_str());
+    SRC_PRINTLN(F("Failed to save configuration data, invalid json data"));
+    SRC_PRINTLN(error.f_str());
   }
   else
   {
@@ -2739,9 +2712,7 @@ static void handleRelaySwitch()
 
     if (relayArray[index].relayCallback != NULL)
     {
-#ifndef SWITCH_RELAY_LOG_OFF
-      print_local_relay_state(index, sr_run_str);
-#endif
+      SRC_PRINT_LOCAL_RELAY_STATE(index, sr_run_str);
       relayArray[index].relayCallback();
 
       http_server->send(200, FPSTR(TEXT_HTML), sr_off_str);
@@ -2977,8 +2948,8 @@ static bool save_config_file(srModuleType _mdl, DynamicJsonDocument &doc)
 
   String fileName = get_config_file_name(_mdl);
 
-  SR_PRINT(F("Save settings to file "));
-  SR_PRINTLN(fileName);
+  SRC_PRINT(F("Save settings to file "));
+  SRC_PRINTLN(fileName);
 
   File configFile;
 
@@ -2990,8 +2961,8 @@ static bool save_config_file(srModuleType _mdl, DynamicJsonDocument &doc)
 
   if (!configFile)
   {
-    SR_PRINT(F("Failed to create configuration file: "));
-    SR_PRINTLN(fileName);
+    SRC_PRINT(F("Failed to create configuration file: "));
+    SRC_PRINTLN(fileName);
     return (false);
   }
 
@@ -2999,12 +2970,12 @@ static bool save_config_file(srModuleType _mdl, DynamicJsonDocument &doc)
   bool result = serializeJson(doc, configFile);
   if (result)
   {
-    SR_PRINTLN(F("OK"));
+    SRC_PRINTLN(F("OK"));
   }
   else
   {
-    SR_PRINT(F("Failed to write file "));
-    SR_PRINTLN(fileName);
+    SRC_PRINT(F("Failed to write file "));
+    SRC_PRINTLN(fileName);
   }
 
   configFile.close();
@@ -3016,8 +2987,8 @@ static bool load_config_file(srModuleType _mdl)
   File configFile;
   String fileName = get_config_file_name(_mdl);
 
-  SR_PRINT(F("Load settings from file "));
-  SR_PRINTLN(fileName);
+  SRC_PRINT(F("Load settings from file "));
+  SRC_PRINTLN(fileName);
 
   // находим и открываем для чтения файл конфигурации
   bool result = file_system &&
@@ -3027,7 +2998,7 @@ static bool load_config_file(srModuleType _mdl)
   // если файл конфигурации не найден, сохранить настройки по умолчанию
   if (!result)
   {
-    SR_PRINTLN(F("Config file not found, default config used."));
+    SRC_PRINTLN(F("Config file not found, default config used."));
     save_config_file(_mdl);
     return (result);
   }
@@ -3035,7 +3006,7 @@ static bool load_config_file(srModuleType _mdl)
   size_t size = configFile.size();
   if (size > CONFIG_SIZE)
   {
-    SR_PRINTLN(F("Configuration file size is too large."));
+    SRC_PRINTLN(F("Configuration file size is too large."));
     configFile.close();
     return (false);
   }
@@ -3046,9 +3017,9 @@ static bool load_config_file(srModuleType _mdl)
   configFile.close();
   if (error)
   {
-    SR_PRINT("Data serialization error: ");
-    SR_PRINTLN(error.f_str());
-    SR_PRINTLN(F("Failed to read config file, default config is used"));
+    SRC_PRINT("Data serialization error: ");
+    SRC_PRINTLN(error.f_str());
+    SRC_PRINTLN(F("Failed to read config file, default config is used"));
     result = false;
   }
   else
@@ -3058,7 +3029,7 @@ static bool load_config_file(srModuleType _mdl)
   }
   if (result)
   {
-    SR_PRINTLN(F("OK"));
+    SRC_PRINTLN(F("OK"));
   }
 
   return (result);
@@ -3133,3 +3104,7 @@ uint8_t shBuzzer::decBipCount()
 {
   return (--beep_count);
 }
+
+// ==== SRC_Serial class =============================
+
+bool SRC_Serial::isEnabled() const { return (serial && logOn); }

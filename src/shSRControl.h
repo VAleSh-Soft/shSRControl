@@ -172,12 +172,6 @@ struct shSwitchData
                         : new (std::nothrow) srButton(relay_button_pin)) {}
 };
 
-// =====================================================
-
-#ifdef SH_LOG_OFF
-#define SWITCH_RELAY_LOG_OFF
-#endif
-
 // ==== shRelayControl class ===========================
 
 /**
@@ -253,14 +247,19 @@ public:
    */
   uint16_t getUdpPort();
 
-#ifndef SWITCH_RELAY_LOG_OFF
+  /**
+   * @brief установка интерфейса для вывода отладочных сообщений
+   *
+   * @param _serial указатель на интерфейс
+   */
+  void setSerialObject(Print *_serial);
+
   /**
    * @brief включение/отключение вывода информации о работе модуля через Serial
    *
-   * @param _on
-   * @param _serial интерфейс для вывода сообщений
+   * @param _on  true - включено; false - выключено
    */
-  void setLogOnState(bool _on, Print *_serial = &Serial);
+  void setLogOnState(bool _on);
 
   /**
    * @brief включен или отключен вывод информации о работе модуля через Serial
@@ -269,7 +268,6 @@ public:
    * @return false
    */
   bool getLogOnState();
-#endif
 
   /**
    * @brief включить/выключить озвучивание нажатия локальных кнопок
@@ -747,14 +745,19 @@ public:
    */
   uint16_t getUdpPort();
 
-#ifndef SWITCH_RELAY_LOG_OFF
+  /**
+   * @brief установка интерфейса для вывода отладочных сообщений
+   *
+   * @param _serial указатель на интерфейс
+   */
+  void setSerialObject(Print *_serial);
+
   /**
    * @brief включение/отключение вывода информации о работе модуля через Serial
    *
-   * @param _on
-   * @param _serial интерфейс для вывода сообщений
+   * @param _on  true - включено; false - выключено
    */
-  void setLogOnState(bool _on, Print *_serial = &Serial);
+  void setLogOnState(bool _on);
 
   /**
    * @brief включен или отключен вывод информации о работе модуля через Serial
@@ -763,7 +766,6 @@ public:
    * @return false
    */
   bool getLogOnState();
-#endif
 
   /**
    * @brief включить/выключить подачу звукового сигнала об ошибке отправки команды удаленному реле
@@ -1193,3 +1195,85 @@ public:
   void setBtnBeepData(uint16_t _freq, uint32_t _dur);
   uint8_t decBipCount();
 };
+
+// ==== SRC_Serial class =============================
+
+class SRC_Serial
+{
+private:
+#ifdef SH_LOG_OFF
+  Print *serial = nullptr;
+  bool logOn = false;
+#else
+  Print *serial = &Serial;
+  bool logOn = true;
+#endif
+public:
+  SRC_Serial() = default;
+  void setSerial(Print *_serial);
+  void setLogOnOff(bool _logOn);
+  bool getLogOnOff() const;
+  bool isEnabled() const;
+  template <typename T>
+  void srcPrint(const T &x);
+  template <typename T>
+  void srcPrintln(const T &x);
+};
+
+inline void SRC_Serial::setSerial(Print *_serial)
+{
+#ifdef SH_LOG_OFF
+  (void)(_serial);
+#else
+  if (_serial)
+  {
+    serial = _serial;
+  }
+#endif
+}
+
+inline void SRC_Serial::setLogOnOff(bool _logOn)
+{
+#ifdef SH_LOG_OFF
+  (void)(_logOn);
+#else
+  logOn = _logOn;
+#endif
+}
+
+inline bool SRC_Serial::getLogOnOff() const
+{
+#ifdef SH_LOG_OFF
+  return false;
+#else
+  return logOn;
+#endif
+}
+
+template <typename T>
+inline void SRC_Serial::srcPrint(const T &x)
+{
+#ifdef SH_LOG_OFF
+  (void)(x);
+#else
+  if (isEnabled())
+  {
+    serial->print(x);
+  }
+#endif
+}
+
+template <typename T>
+inline void SRC_Serial::srcPrintln(const T &x)
+{
+#ifdef SH_LOG_OFF
+  (void)(x);
+#else
+  if (isEnabled())
+  {
+    serial->println(x);
+  }
+#endif
+}
+
+// ===================================================
