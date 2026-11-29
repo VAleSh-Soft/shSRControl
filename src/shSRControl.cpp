@@ -549,14 +549,8 @@ void shRelayControl::tick()
   delay(1);
 }
 
-void shRelayControl::respondToRelayCheck(int8_t index)
+void shRelayControl::respondToRelayCheck(int8_t index, const IPAddress &remote_ip)
 {
-  if (udp == NULL)
-  {
-    SRC_PRINTLN(F("The packet could not be sent; no UDP object was specified."));
-    return;
-  }
-
   if ((index >= 0) && (index < relayCount))
   {
     String s = get_json_string_to_send(relayArray[index].relayName,
@@ -567,13 +561,14 @@ void shRelayControl::respondToRelayCheck(int8_t index)
     SRC_PRINT(relayArray[index].relayName);
     SRC_PRINT(F(": request received, response - "));
     SRC_PRINTLN(sr_ok_str);
-    send_udp_packet(udp->remoteIP(), s.c_str(), s.length());
+    send_udp_packet(remote_ip, s.c_str(), s.length());
   }
 }
 
 void shRelayControl::receiveUdpPacket(int _size)
 {
   String _resp;
+  IPAddress remoteIP = udp->remoteIP();
   // пакет не прочитан - не отвечаем на него, иначе модуль будет отвечать
   // на мусор и на заведомо неподходящие пакеты
   if (!get_udp_string(_resp, _size))
@@ -590,12 +585,12 @@ void shRelayControl::receiveUdpPacket(int _size)
     {
       for (uint8_t i = 0; i < relayCount; i++)
       {
-        respondToRelayCheck(i);
+        respondToRelayCheck(i, remoteIP);
       }
     }
     else
     {
-      respondToRelayCheck(getRelayIndexByName(arg_name));
+      respondToRelayCheck(getRelayIndexByName(arg_name), remoteIP);
     }
   }
   // иначе выполнить команду на переключение реле
@@ -610,13 +605,13 @@ void shRelayControl::receiveUdpPacket(int _size)
       {
         for (uint8_t i = 0; i < relayCount; i++)
         {
-          setState(i, arg_comm);
+          setState(i, arg_comm, remoteIP);
         }
       }
       // конкретного реле
       else
       {
-        setState(getRelayIndexByName(get_argument(_resp, sr_name_str)), arg_comm);
+        setState(getRelayIndexByName(get_argument(_resp, sr_name_str)), arg_comm, remoteIP);
       }
     }
     else
@@ -627,7 +622,7 @@ void shRelayControl::receiveUdpPacket(int _size)
                                          module_description,
                                          F("unknown command"),
                                          arg_comm);
-      send_udp_packet(udp->remoteIP(), s.c_str(), s.length());
+      send_udp_packet(remoteIP, s.c_str(), s.length());
     }
   }
 }
@@ -650,7 +645,9 @@ int8_t shRelayControl::getRelayIndexByName(const String &_name)
   return result;
 }
 
-void shRelayControl::setState(int8_t relay_index, const String &comm)
+void shRelayControl::setState(int8_t relay_index,
+                              const String &comm,
+                              const IPAddress &remote_ip)
 {
   if ((relay_index >= 0) && (relay_index < relayCount))
   {
@@ -678,7 +675,7 @@ void shRelayControl::setState(int8_t relay_index, const String &comm)
                                        relayArray[relay_index].relayDescription,
                                        state,
                                        comm);
-    send_udp_packet(udp->remoteIP(), s.c_str(), s.length());
+    send_udp_packet(remote_ip, s.c_str(), s.length());
   }
 }
 
@@ -1132,6 +1129,7 @@ void shSwitchControl::tick()
 void shSwitchControl::receiveUdpPacket(int _size)
 {
   String _resp;
+  IPAddress remoteIP = udp->remoteIP();
   // пакет не прочитан - не отвечаем на него, иначе модуль будет отвечать
   // на мусор и на заведомо неподходящие пакеты
   if (!get_udp_string(_resp, _size))
@@ -1143,12 +1141,8 @@ void shSwitchControl::receiveUdpPacket(int _size)
   String arg_name = get_argument(_resp, sr_name_str);
   String arg_command = get_argument(_resp, sr_command_str);
 
-#if defined(ARDUINO_ARCH_ESP8266)
-  if (udp->destinationIP() != get_broadcast_address() && arg_command == sr_respond_str)
-#else
-  if (arg_name == sr_any_str && arg_command == sr_respond_str)
-#endif
   // если получен запрос на отклик
+  if (arg_name == sr_any_str && arg_command == sr_respond_str)
   {
     SRC_PRINT(module_name);
     SRC_PRINT(F(": request received, response - "));
@@ -1158,7 +1152,7 @@ void shSwitchControl::receiveUdpPacket(int _size)
                                          module_description,
                                          sr_ok_str,
                                          sr_respond_str);
-    send_udp_packet(udp->remoteIP(), str.c_str(), str.length());
+    send_udp_packet(remoteIP, str.c_str(), str.length());
     return;
   }
   // иначе обработать ответ реле на посланную команду
@@ -1170,7 +1164,7 @@ void shSwitchControl::receiveUdpPacket(int _size)
     if (arg_name.length() == 0)
     {
       SRC_PRINT(F("Invalid relay name with IP: "));
-      SRC_PRINTLN(udp->remoteIP().toString());
+      SRC_PRINTLN(remoteIP.toString());
       return;
     }
 
@@ -1184,7 +1178,7 @@ void shSwitchControl::receiveUdpPacket(int _size)
       if (arg_for == sr_respond_str)
       {
         switchArray[relay_index].relayDescription = get_argument(_resp, sr_descr_str);
-        switchArray[relay_index].relayAddress = udp->remoteIP();
+        switchArray[relay_index].relayAddress = remoteIP;
         SRC_PRINT(switchArray[relay_index].relayName);
         SRC_PRINT(F(" found, IP address: "));
         SRC_PRINTLN(switchArray[relay_index].relayAddress);
@@ -1200,11 +1194,13 @@ void shSwitchControl::receiveUdpPacket(int _size)
     }
     else
     {
-      // ответ на случай, если имя ответившего реле модулю неизвестно
-      SRC_PRINT(F("Module "));
+      // если имя ответившего реле модулю неизвестно
+      SRC_PRINT(F("Relay "));
       SRC_PRINT(arg_name);
       SRC_PRINT(F(", "));
       SRC_PRINT(get_argument(_resp, sr_descr_str));
+      SRC_PRINT(F("; IP address: "));
+      SRC_PRINT(remoteIP.toString());
       SRC_PRINT(F("; response - "));
       SRC_PRINTLN(get_argument(_resp, sr_response_str));
     }

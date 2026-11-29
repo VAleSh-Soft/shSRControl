@@ -181,10 +181,10 @@ struct shSwitchData
 class shRelayControl
 {
 private:
-  void respondToRelayCheck(int8_t index);
+  void respondToRelayCheck(int8_t index, const IPAddress &remote_ip);
   void receiveUdpPacket(int _size);
   int8_t getRelayIndexByName(const String &_name);
-  void setState(int8_t relay_index, const String &comm);
+  void setState(int8_t relay_index, const String &comm, const IPAddress &remote_ip);
 
 public:
   /**
