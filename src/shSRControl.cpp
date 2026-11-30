@@ -77,15 +77,16 @@ static const String sr_respond_str = "respond";
 static const String sr_any_str = "any_relay";
 static const String sr_relay_module_str = "r_module";
 static const String sr_switch_module_str = "s_module";
+static const String sr_unknown_str = "unknown";
 
 /*
 строка запроса от выключателя - имя реле и команда: отозваться, если идет поиск, или выполнить команду
 {"name":"any_relay","command":"respond"}
 {"name":"relay1","command":"switch"}
 
-строка ответа реле - имя реле, тип модуля, описание, на что отвечает и ответ: состояние реле после выполнения команды или "ok" в случае ответа на поиск;
-{"name":"relay1","m_type":"r_module","descr":"Розетка у окна","for":"switch","resp":"off"}
-{"name":"relay1","m_type":"r_module","descr":"Розетка у окна","for":"respond","resp":"ok"}
+строка ответа реле - имя реле, тип модуля, тип реле, описание, на что отвечает и ответ: состояние реле после выполнения команды или "ok" в случае ответа на поиск;
+{"name":"relay1","m_type":"r_module","r_type":"relay","descr":"Розетка у окна","for":"switch","resp":"off"}
+{"name":"relay1","m_type":"r_module","r_type":"relay","descr":"Розетка у окна","for":"respond","resp":"ok"}
 */
 
 static const char TEXT_PLAIN[] PROGMEM = "text/plain";
@@ -116,7 +117,7 @@ static const uint8_t MAX_TASKS_COUNT = 32;
 static const uint8_t MAX_RELAY_COUNT = 20;
 // static const uint16_t RELAY_LIST_DATA_SIZE = 512;
 #endif
-static const uint16_t RELAY_DATA_SIZE = 256;
+static const uint16_t RELAY_DATA_SIZE = 1024;
 
 // ==== общие данные =================================
 
@@ -135,7 +136,7 @@ static String tasksFileConfigName = "/tasks.json";
 static String ntpFileConfigName = "/ntp.json";
 
 static uint32_t checkInterval = SR_DEFAULT_CHECK_INTERVAL;
-static String listOfRemoteRelays[SR_SIZE_LIST_OF_REMOTE_RELAYS];
+static String listOfRemoteRelays[SR_SIZE_LIST_OF_REMOTE_RELAYS][2];
 
 static bool ntp_enabled = true;
 static String ntp_server1 = "ru.pool.ntp.org";
@@ -168,14 +169,16 @@ static bool send_udp_packet(const IPAddress &address, const char *buf, size_t bu
 static bool get_udp_string(String &_str, int _size);
 static String get_argument(const String &_res, const String &_arg);
 static String get_json_string_to_send(const String &_name, const String &_comm);
+static String get_local_relay_type(int8_t index);
 static String get_json_string_to_send(const String &_name,
-                                      const String &_type,
+                                      const String &_m_type,
+                                      const String &_r_type,
                                       const String &_descr,
                                       const String &_comm,
                                       const String &_for);
 
 static void switch_local_relay(int8_t index);
-static void set_local_relay_state(int8_t index, bool state);
+static void set_local_relay_state(int8_t index, bool state, bool save_state = true);
 static String get_relay_state(int8_t index);
 
 #ifndef SH_LOG_OFF
@@ -193,7 +196,8 @@ static void set_udp_port(uint16_t _udp_port);
 static uint16_t get_udp_port();
 static bool start_udp_interaction(WiFiUDP *_udp, uint16_t _udp_port);
 
-static int8_t addRelayToListOfRemoteRelays(const String &relay_name);
+static int8_t addRelayToListOfRemoteRelays(const String &relay_name,
+                                           const String &relay_type);
 static void clearListOfRemoteRelays();
 
 // ===================================================
@@ -256,7 +260,8 @@ static void get_relay_data_json(JsonObject &rel,
 static void get_relay_data_json(JsonObject &rel,
                                 const String &_name,
                                 const String &_descr,
-                                const IPAddress _ip);
+                                const IPAddress &_ip,
+                                const String &_type);
 static void get_config_json_doc(DynamicJsonDocument &doc, srModuleType _mdl);
 static String get_config_json_string(srModuleType _mdl);
 
@@ -555,6 +560,7 @@ void shRelayControl::respondToRelayCheck(int8_t index, const IPAddress &remote_i
   {
     String s = get_json_string_to_send(relayArray[index].relayName,
                                        sr_relay_module_str,
+                                       get_local_relay_type(index),
                                        relayArray[index].relayDescription,
                                        sr_ok_str,
                                        sr_respond_str);
@@ -605,19 +611,32 @@ void shRelayControl::receiveUdpPacket(int _size)
       {
         for (uint8_t i = 0; i < relayCount; i++)
         {
-          setState(i, arg_comm, remoteIP);
+          // виртуальные реле реагируют только на команду switch
+          if ((relayArray[i].relayCallback != NULL && arg_comm == sr_switch_str) ||
+              (relayArray[i].relayCallback == NULL))
+          {
+            setState(i, arg_comm, remoteIP);
+          }
         }
       }
       // конкретного реле
       else
       {
-        setState(getRelayIndexByName(get_argument(_resp, sr_name_str)), arg_comm, remoteIP);
+        int8_t index = getRelayIndexByName(get_argument(_resp, sr_name_str));
+        // виртуальные реле реагируют только на команду switch
+        if ((index >= 0 && index < relayCount) &&
+            ((relayArray[index].relayCallback != NULL && arg_comm == sr_switch_str) ||
+             (relayArray[index].relayCallback == NULL)))
+        {
+          setState(index, arg_comm, remoteIP);
+        }
       }
     }
     else
     {
       // ответ о неизвестной команде
       String s = get_json_string_to_send(WiFi.localIP().toString(),
+                                         sr_relay_module_str,
                                          sr_relay_module_str,
                                          module_description,
                                          F("unknown command"),
@@ -654,8 +673,12 @@ void shRelayControl::setState(int8_t relay_index,
     String state = "run";
     if (relayArray[relay_index].relayCallback != NULL)
     {
-      SRC_PRINT_LOCAL_RELAY_STATE(relay_index, sr_run_str);
-      relayArray[relay_index].relayCallback();
+      // виртуальные реле срабатывают только на команду switch
+      if (comm == sr_switch_str)
+      {
+        SRC_PRINT_LOCAL_RELAY_STATE(relay_index, sr_run_str);
+        relayArray[relay_index].relayCallback();
+      }
     }
     else
     {
@@ -672,6 +695,7 @@ void shRelayControl::setState(int8_t relay_index,
 
     String s = get_json_string_to_send(relayArray[relay_index].relayName,
                                        sr_relay_module_str,
+                                       get_local_relay_type(relay_index),
                                        relayArray[relay_index].relayDescription,
                                        state,
                                        comm);
@@ -703,7 +727,11 @@ void shRelayControl::setStateForAll(bool state)
 {
   for (int8_t i = 0; i < relayCount; i++)
   {
-    set_local_relay_state(i, state);
+    set_local_relay_state(i, state, false);
+  }
+  if (save_state_of_relay)
+  {
+    save_config_file(mtRelay);
   }
 }
 
@@ -1149,6 +1177,7 @@ void shSwitchControl::receiveUdpPacket(int _size)
     SRC_PRINTLN(sr_ok_str);
     String str = get_json_string_to_send(module_name,
                                          sr_switch_module_str,
+                                         sr_switch_module_str,
                                          module_description,
                                          sr_ok_str,
                                          sr_respond_str);
@@ -1168,8 +1197,14 @@ void shSwitchControl::receiveUdpPacket(int _size)
       return;
     }
 
+    String r_type = get_argument(_resp, sr_relay_type_str);
+    if (r_type == "")
+    {
+      r_type = sr_unknown_str;
+    }
+
     // добавляем реле в список доступных
-    addRelayToListOfRemoteRelays(arg_name);
+    addRelayToListOfRemoteRelays(arg_name, r_type);
 
     int8_t relay_index = getRelayIndexByName(arg_name);
     if (relay_index >= 0)
@@ -1179,6 +1214,7 @@ void shSwitchControl::receiveUdpPacket(int _size)
       {
         switchArray[relay_index].relayDescription = get_argument(_resp, sr_descr_str);
         switchArray[relay_index].relayAddress = remoteIP;
+        switchArray[relay_index].relayType = r_type;
         SRC_PRINT(switchArray[relay_index].relayName);
         SRC_PRINT(F(" found, IP address: "));
         SRC_PRINTLN(switchArray[relay_index].relayAddress);
@@ -1494,7 +1530,7 @@ static IPAddress get_broadcast_address()
 
 static bool get_value_of_argument(const String &_res, const String &_arg, String &_str)
 {
-  StaticJsonDocument<RELAY_DATA_SIZE> doc;
+  DynamicJsonDocument doc(RELAY_DATA_SIZE);
 
   DeserializationError error = deserializeJson(doc, _res);
   bool result = !error;
@@ -1579,16 +1615,30 @@ static String get_argument(const String &_res, const String &_arg)
   return result;
 }
 
+static String get_local_relay_type(int8_t index)
+{
+  String result = sr_unknown_str;
+
+  if (index >= 0 && index < relayCount)
+  {
+    result = relayArray[index].relayCallback != NULL ? sr_virtual_str : sr_relay_str;
+  }
+
+  return result;
+}
+
 static String get_json_string_to_send(const String &_name,
-                                      const String &_type,
+                                      const String &_m_type,
+                                      const String &_r_type,
                                       const String &_descr,
                                       const String &_comm,
                                       const String &_for)
 {
-  StaticJsonDocument<RELAY_DATA_SIZE> doc;
+  DynamicJsonDocument doc(RELAY_DATA_SIZE);
 
   doc[sr_name_str] = _name;
-  doc[sr_module_type_str] = _type;
+  doc[sr_module_type_str] = _m_type;
+  doc[sr_relay_type_str] = _r_type;
   doc[sr_descr_str] = _descr;
   doc[sr_for_str] = _for;
   doc[sr_response_str] = _comm;
@@ -1601,7 +1651,7 @@ static String get_json_string_to_send(const String &_name,
 
 static String get_json_string_to_send(const String &_name, const String &_comm)
 {
-  StaticJsonDocument<RELAY_DATA_SIZE> doc;
+  DynamicJsonDocument doc(RELAY_DATA_SIZE);
 
   doc[sr_name_str] = _name;
   doc[sr_command_str] = _comm;
@@ -1620,7 +1670,7 @@ static void switch_local_relay(int8_t index)
   }
 }
 
-static void set_local_relay_state(int8_t index, bool state)
+static void set_local_relay_state(int8_t index, bool state, bool save_state)
 {
   if ((index >= 0) && (index < relayCount))
   {
@@ -1630,7 +1680,7 @@ static void set_local_relay_state(int8_t index, bool state)
     }
     digitalWrite(relayArray[index].relayPin, state);
     relayArray[index].relayLastState = get_relay_state(index) == sr_on_str;
-    if (save_state_of_relay)
+    if (save_state_of_relay && save_state)
     {
       save_config_file(mtRelay);
     }
@@ -1793,23 +1843,28 @@ static bool start_udp_interaction(WiFiUDP *_udp, uint16_t _udp_port)
   return false;
 }
 
-static int8_t addRelayToListOfRemoteRelays(const String &relay_name)
+static int8_t addRelayToListOfRemoteRelays(const String &relay_name,
+                                           const String &relay_type)
 {
   if (relay_name.length() > 0)
   {
     for (uint8_t i = 0; i < SR_SIZE_LIST_OF_REMOTE_RELAYS; i++)
     {
-      // если строка в списке есть, ничего не делаем
-      if (listOfRemoteRelays[i] == relay_name)
+      // если строка в списке есть, просто обновляем тип
+      if (listOfRemoteRelays[i][0] == relay_name)
+      {
+        listOfRemoteRelays[i][1] = relay_type;
         return i;
+      }
     }
 
     // если строка не в списке, добавляем
     for (uint8_t i = 0; i < SR_SIZE_LIST_OF_REMOTE_RELAYS; i++)
     {
-      if (listOfRemoteRelays[i].length() == 0)
+      if (listOfRemoteRelays[i][0].length() == 0)
       {
-        listOfRemoteRelays[i] = relay_name;
+        listOfRemoteRelays[i][0] = relay_name;
+        listOfRemoteRelays[i][1] = relay_type;
         return i;
       }
     }
@@ -1822,7 +1877,8 @@ static void clearListOfRemoteRelays()
 {
   for (uint8_t i = 0; i < SR_SIZE_LIST_OF_REMOTE_RELAYS; i++)
   {
-    listOfRemoteRelays[i] = "";
+    listOfRemoteRelays[i][0] = "";
+    listOfRemoteRelays[i][1] = "";
   }
 }
 
@@ -1887,11 +1943,19 @@ static void checkTasksList(srModuleType _mdl)
               }
               else
               {
-                set_local_relay_state(tasksArray[i].relay_index, tasksArray[i].action_for_relay);
+                set_local_relay_state(tasksArray[i].relay_index,
+                                      tasksArray[i].action_for_relay);
               }
               break;
             case mtSwitch:
-              set_remote_relay_state(tasksArray[i].relay_index, tasksArray[i].action_for_relay);
+              if (switchArray[tasksArray[i].relay_index].relayType == sr_virtual_str)
+              {
+                switch_remote_relay(tasksArray[i].relay_index);
+              }
+              else if (switchArray[tasksArray[i].relay_index].relayType == sr_relay_str)
+              {
+                set_remote_relay_state(tasksArray[i].relay_index, tasksArray[i].action_for_relay);
+              }
               break;
             default:
               break;
@@ -2352,11 +2416,13 @@ static void get_relay_data_json(JsonObject &rel,
 static void get_relay_data_json(JsonObject &rel,
                                 const String &_name,
                                 const String &_descr,
-                                const IPAddress _ip)
+                                const IPAddress &_ip,
+                                const String &_type)
 {
   rel[sr_name_str] = _name;
   rel[sr_descr_str] = _descr;
   rel[sr_ip_addr_str] = _ip.toString();
+  rel[sr_relay_type_str] = _type;
 }
 
 static void get_config_json_doc(DynamicJsonDocument &doc, srModuleType _mdl)
@@ -2407,7 +2473,8 @@ static void get_config_json_doc(DynamicJsonDocument &doc, srModuleType _mdl)
       get_relay_data_json(rel,
                           switchArray[i].relayName,
                           switchArray[i].relayDescription,
-                          switchArray[i].relayAddress);
+                          switchArray[i].relayAddress,
+                          switchArray[i].relayType);
     }
   }
   break;
@@ -2476,10 +2543,11 @@ static void handleGetListOfRemoteRelays()
 
   for (uint8_t i = 0; i < SR_SIZE_LIST_OF_REMOTE_RELAYS; i++)
   {
-    if (listOfRemoteRelays[i].length() > 0)
+    if (listOfRemoteRelays[i][0].length() > 0)
     {
       JsonObject rel = relays.createNestedObject();
-      rel[sr_relay_str] = listOfRemoteRelays[i];
+      rel[sr_relay_str] = listOfRemoteRelays[i][0];
+      rel[sr_relay_type_str] = listOfRemoteRelays[i][1];
     }
   }
 
@@ -2537,9 +2605,19 @@ static void handleReadTasksSetting()
       JsonObject rel = relays.createNestedObject();
       rel[sr_name_str] = (moduleFlag == mtRelay) ? relayArray[i].relayName
                                                  : switchArray[i].relayName;
-      rel[sr_relay_type_str] = (moduleFlag == mtRelay && relayArray[i].relayCallback != NULL)
-                                   ? sr_virtual_str
-                                   : sr_relay_str;
+      switch (moduleFlag)
+      {
+      case mtRelay:
+        rel[sr_relay_type_str] = (relayArray[i].relayCallback != NULL)
+                                     ? sr_virtual_str
+                                     : sr_relay_str;
+        break;
+      case mtSwitch:
+        rel[sr_relay_type_str] = switchArray[i].relayType;
+        break;
+      default:
+        break;
+      }
     }
   }
 
@@ -2736,18 +2814,79 @@ static void handleRelaySwitch()
     String json = http_server->arg(F("plain"));
 
     int8_t index = get_argument(json, sr_relay_str).toInt();
-
-    if (relayArray[index].relayCallback != NULL)
+    if (index < -2 || index >= relayCount)
     {
-      SRC_PRINT_LOCAL_RELAY_STATE(index, sr_run_str);
-      relayArray[index].relayCallback();
+      SRC_PRINTLN(F("Failed to switch relay, invalid relay index"));
+      http_server->send(200, FPSTR(TEXT_HTML), sr_no_str);
+      return;
+    }
 
-      http_server->send(200, FPSTR(TEXT_HTML), sr_off_str);
+    String comm = get_argument(json, sr_command_str);
+
+    // если задан конкретный индекс
+    if (index >= 0)
+    {
+      if (relayArray[index].relayCallback != NULL)
+      {
+        // виртуальные реле реагируют только на команду переключить
+        if (comm == sr_switch_str)
+        {
+          SRC_PRINT_LOCAL_RELAY_STATE(index, sr_run_str);
+          relayArray[index].relayCallback();
+
+          http_server->send(200, FPSTR(TEXT_HTML), sr_off_str);
+        }
+        else
+        {
+          http_server->send(200, FPSTR(TEXT_HTML), sr_off_str);
+        }
+      }
+      else
+      {
+        if (comm == sr_switch_str)
+        {
+          switch_local_relay(index);
+          http_server->send(200, FPSTR(TEXT_HTML), get_relay_state(index));
+        }
+        else if (comm == sr_set_on_str || comm == sr_set_off_str)
+        {
+          set_local_relay_state(index, (comm == sr_set_on_str));
+          http_server->send(200, FPSTR(TEXT_HTML), get_relay_state(index));
+        }
+        else
+        {
+          SRC_PRINTLN(F("Failed to switch relay, invalid command"));
+          http_server->send(200, FPSTR(TEXT_HTML), sr_off_str);
+        }
+      }
     }
     else
+    // иначе пришла команда включить/выключить все
     {
-      switch_local_relay(index);
-      http_server->send(200, FPSTR(TEXT_HTML), get_relay_state(index));
+      if (comm == sr_set_on_str || comm == sr_set_off_str)
+      {
+        SRC_PRINT(F("A command has been received for all relays - "));
+        SRC_PRINTLN(comm);
+        for (int8_t i = 0; i < relayCount; i++)
+        {
+          // виртуальные реле пропускаем
+          if (relayArray[i].relayCallback != NULL)
+          {
+            continue;
+          }
+          set_local_relay_state(i, (comm == sr_set_on_str), false);
+        }
+        if (save_state_of_relay)
+        {
+          save_config_file(mtRelay);
+        }
+        http_server->send(200, FPSTR(TEXT_HTML), sr_ok_str);
+      }
+      else
+      {
+        SRC_PRINTLN(F("Failed to switch relays, invalid command"));
+        http_server->send(200, FPSTR(TEXT_HTML), sr_off_str);
+      }
     }
   }
   else
@@ -2763,9 +2902,53 @@ static void handleRemoteRelaySwitch()
     String json = http_server->arg(F("plain"));
 
     int8_t index = get_argument(json, sr_relay_str).toInt();
+    if (index < -2 || index >= relayCount)
+    {
+      SRC_PRINTLN(F("Failed to switch relay, invalid relay index"));
+      http_server->send(200, FPSTR(TEXT_HTML), sr_no_str);
+      return;
+    }
 
-    switch_remote_relay(index);
-    http_server->send(200, FPSTR(TEXT_HTML), sr_ok_str);
+    String comm = get_argument(json, sr_command_str);
+
+    // если задан конкретный индекс
+    if (index >= 0)
+    {
+      if (comm == sr_switch_str)
+      {
+        switch_remote_relay(index);
+        http_server->send(200, FPSTR(TEXT_HTML), sr_ok_str);
+      }
+      else if (comm == sr_set_on_str || comm == sr_set_off_str)
+      {
+        set_remote_relay_state(index, (comm == sr_set_on_str));
+        http_server->send(200, FPSTR(TEXT_HTML), sr_ok_str);
+      }
+      else
+      {
+        SRC_PRINTLN(F("Failed to switch remote relays, invalid command"));
+        http_server->send(200, FPSTR(TEXT_HTML), sr_no_str);
+      }
+    }
+    else
+    // иначе пришла команда включить/выключить все
+    {
+      if (comm == sr_set_on_str || comm == sr_set_off_str)
+      {
+        SRC_PRINT(F("A command has been received for all relays - "));
+        SRC_PRINTLN(comm);
+        for (int8_t i = 0; i < relayCount; i++)
+        {
+          set_remote_relay_state(i, (comm == sr_set_on_str));
+        }
+        http_server->send(200, FPSTR(TEXT_HTML), sr_ok_str);
+      }
+      else
+      {
+        SRC_PRINTLN(F("Failed to switch relays, invalid command"));
+        http_server->send(200, FPSTR(TEXT_HTML), sr_no_str);
+      }
+    }
   }
   else
   {
@@ -2850,7 +3033,8 @@ static bool load_setting(srModuleType _mdl, DynamicJsonDocument &doc)
       {
         doc[sr_relays_str][i][sr_descr_str] = "";
       }
-
+      getStringValue(switchArray[i].relayType,
+                     doc[sr_relays_str][i][sr_relay_type_str].as<String>());
       getStringValue(switchArray[i].relayDescription,
                      doc[sr_relays_str][i][sr_descr_str].as<String>());
     }

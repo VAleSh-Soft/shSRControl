@@ -164,7 +164,7 @@
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        width: 40px;
+        width: 50px;
         height: 40px;
         border: 1px solid var(--border);
         border-radius: 6px;
@@ -247,6 +247,46 @@
         color: var(--accent);
         background: var(--selected);
       }
+
+      /* ======================== ПАНЕЛЬ «ВСЕ» ======================== */
+      .all-panel {
+        display: flex;
+        gap: 10px;
+        margin-top: 10px;
+      }
+
+      .all-btn {
+        flex: 1;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        height: 40px;
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        background: var(--panel);
+        color: var(--text);
+        font: 15px/1 "Segoe UI", Roboto, Arial, sans-serif;
+        font-weight: 700;
+        cursor: pointer;
+        transition:
+          border-color 0.2s,
+          background 0.2s,
+          transform 0.08s;
+      }
+
+      .all-btn:hover:not(:disabled) {
+        border-color: var(--accent);
+        background: var(--selected);
+      }
+
+      .all-btn:active:not(:disabled) {
+        transform: scale(0.97);
+      }
+
+      .all-btn:disabled {
+        opacity: 0.4;
+        cursor: default;
+      }
     </style>
   </head>
   <body>
@@ -255,6 +295,13 @@
       <p class="module-descr" id="module_descr">Описание модуля не задано</p>
 
       <div class="switch-list" id="switch-list"></div>
+
+      <div class="all-panel" id="all-panel" style="display:none">
+        <button type="button" class="all-btn" id="all_on">Включить все</button>
+        <button type="button" class="all-btn" id="all_off">
+          Выключить все
+        </button>
+      </div>
 
       <div class="settings-links">
         <a href="/config_page" id="relconf">Настройки модуля</a>
@@ -265,11 +312,9 @@
     <script>
       const CONFIG_DATA = "/get_config";
       var dest;
-      function switchRelay(l_id) {
-        // document.getElementById("switch-" + l_id).checked =
-        //   !document.getElementById("switch-" + l_id).checked;
-        
-        let f_data = { relay: l_id };
+      // команда switch - переключение реле, set_on / set_off - команды панели "все"
+      function switchRelay(l_id, command = "switch") {
+        let f_data = { relay: l_id, command: command };
         var xhr = new XMLHttpRequest();
         if (dest == "relay") {
           xhr.open("POST", "/relay_switch", true);
@@ -354,7 +399,11 @@
                 inp.type = "button";
                 inp.id = i.toString();
                 inp.className = "button";
-                inp.textContent = (i + 1).toString();
+                // номер виртуального реле обрамляется фигурными скобками
+                inp.textContent =
+                  doc.relays[i].r_type == "virtual"
+                    ? "{" + (i + 1).toString() + "}"
+                    : (i + 1).toString();
 
                 const link = document.createElement("a");
                 link.className = "but_link";
@@ -377,6 +426,15 @@
               }
               row.append(d1);
               d.append(row);
+            }
+            // кнопки "Включить все / Выключить все" - только если реальных
+            // (настроенных) реле не меньше двух: для одного смысла в них нет,
+            // а виртуальные на них не реагируют
+            const realCount = doc.relays.filter(
+              (r) => r.name != "" && r.r_type != "virtual",
+            ).length;
+            if (realCount >= 2) {
+              document.getElementById("all-panel").style.display = "";
             }
           }
         };
@@ -402,6 +460,13 @@
         }
       }
       setInterval(getRelayState, 1000);
+      // индексы -1 и -2 зарезервированы за командами панели "все"
+      document.getElementById("all_on").addEventListener("click", () => {
+        switchRelay(-1, "set_on");
+      });
+      document.getElementById("all_off").addEventListener("click", () => {
+        switchRelay(-2, "set_off");
+      });
       document.addEventListener("DOMContentLoaded", getConfig);
     </script>
   </body>

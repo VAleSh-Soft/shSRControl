@@ -153,13 +153,15 @@ struct shSwitchData
   IPAddress relayAddress;  // IP адрес удаленного реле
   String relayDescription; // описание удаленного реле
   srButton *relayButton;   // указатель на локальную кнопку, привязанную к реле
+  String relayType;        // тип удаленного реле - реальное или виртуальное
 
   shSwitchData()
       : relayName(""),
         relayDescription(""),
         relayFound(false),
         relayAddress(IPAddress(0ul)),
-        relayButton(NULL) {}
+        relayButton(NULL),
+        relayType("relay") {}
 
   shSwitchData(const String &relay_name,
                int8_t relay_button_pin = -1)
@@ -169,7 +171,8 @@ struct shSwitchData
         relayAddress(IPAddress(0ul)),
         relayButton((relay_button_pin < 0)
                         ? NULL
-                        : new (std::nothrow) srButton(relay_button_pin)) {}
+                        : new (std::nothrow) srButton(relay_button_pin)),
+        relayType("relay") {}
 };
 
 // ==== shRelayControl class ===========================

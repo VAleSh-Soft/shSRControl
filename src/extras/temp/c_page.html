@@ -327,6 +327,7 @@
     <script>
       const DATA_URL = "/get_config";
       var dest;
+      var relayTypes = {};
       function showAlert(doc) {
         if (
           doc.value.length > 0 &&
@@ -366,6 +367,10 @@
           .getElementsByClassName("descr");
         for (var i = 0, len = relays.length; i < len; ++i) {
           let rel = { name: relays[i].value, descr: descrs[i].value };
+          // тип удаленного реле берется из списка доступных реле
+          if (dest != "relay") {
+            rel.r_type = relayTypes[relays[i].value] || "relay";
+          }
           values.push(rel);
         }
         var f_data = {
@@ -432,6 +437,11 @@
                     .removeAttribute("checked");
             }
             for (var i = 0; i < doc.relays.length; i++) {
+              // тип уже сохраненного реле: он нужен при сохранении, даже если
+              // такое реле сейчас недоступна в сети
+              if (dest != "relay" && doc.relays[i].name != "") {
+                relayTypes[doc.relays[i].name] = doc.relays[i].r_type || "relay";
+              }
               const lab = document.createElement("label");
               lab.innerHTML =
                 dest == "relay"
@@ -476,6 +486,8 @@
               const option = document.createElement("option");
               option.textContent = doc.relays[i].relay;
               dataList.appendChild(option);
+              // запоминаем тип реле по имени
+              relayTypes[doc.relays[i].relay] = doc.relays[i].r_type || "relay";
             }
           }
         };
