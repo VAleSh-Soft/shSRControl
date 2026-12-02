@@ -30,6 +30,9 @@ typedef void (*srRelayCallback)(void); // тип - указатель для Cal
 #define SR_DEFAULT_UDP_PORT 54321         // номер порта по умолчанию для обмена udp-пакетами
 #define SR_DEFAULT_CHECK_INTERVAL 60000ul // интервал опроса удаленных реле модулем выключателя, миллисекунд
 #define SR_SIZE_LIST_OF_REMOTE_RELAYS 10  // максимальный размер списка доступных в сети удаленных реле
+#define UDP_WATCHDOG_RETRY_PAUSE 30000ul  // минимальный пауза между срабатываниями UdpWatchdog, милисекунд
+#define RELAY_FAILURE_COUNTER 3           // счетчик попыток отправки команды удаленному реле, после которого
+                                          // реле считается потерянным
 
 // нижняя граница времени в формате unix-time для проверки, установлено ли время модуля
 // (нужно для работы планировщика задач)
@@ -148,17 +151,17 @@ struct shRelayData
 // описание свойств выключателя
 struct shSwitchData
 {
-  String relayName;        // имя ассоциированного с кнопкой удаленного реле
-  bool relayFound;         // найдено или нет ассоциированное удаленное реле в сети
-  IPAddress relayAddress;  // IP адрес удаленного реле
-  String relayDescription; // описание удаленного реле
-  srButton *relayButton;   // указатель на локальную кнопку, привязанную к реле
-  String relayType;        // тип удаленного реле - реальное или виртуальное
+  String relayName;          // имя ассоциированного с кнопкой удаленного реле
+  uint8_t relayFaileCounter; // количество доступных попыток отправки команды для удаленного реле
+  IPAddress relayAddress;    // IP адрес удаленного реле
+  String relayDescription;   // описание удаленного реле
+  srButton *relayButton;     // указатель на локальную кнопку, привязанную к реле
+  String relayType;          // тип удаленного реле - реальное или виртуальное
 
   shSwitchData()
       : relayName(""),
         relayDescription(""),
-        relayFound(false),
+        relayFaileCounter(RELAY_FAILURE_COUNTER),
         relayAddress(IPAddress(0ul)),
         relayButton(NULL),
         relayType("relay") {}
@@ -167,7 +170,7 @@ struct shSwitchData
                int8_t relay_button_pin = -1)
       : relayName(relay_name),
         relayDescription(""),
-        relayFound(false),
+        relayFaileCounter(RELAY_FAILURE_COUNTER),
         relayAddress(IPAddress(0ul)),
         relayButton((relay_button_pin < 0)
                         ? NULL
@@ -242,6 +245,29 @@ public:
    *                  одинаковым для всех связанных модулей
    */
   void setUdpPort(uint16_t _udp_port);
+
+  /**
+   * @brief установка интервала watchdog udp-приемника
+   *
+   * нулевой udp-датаграмма (пакет без данных) от любого устройства сети может
+   * навсегда остановить прием udp на esp32: parsePacket() отбраковывает такой
+   * пакет до чтения из сокета и больше не возвращает ни одного пакета, при
+   * этом отправка продолжает работать. watchdog пересоздает сокет, если
+   * входящих пакетов не было дольше заданного интервала.
+   *
+   * для модуля реле интервал стоит брать заметно больше времени между
+   * обращениями к реле, иначе пересоздание будет срабатывать в простое
+   *
+   * @param _interval интервал в миллисекундах; 0 отключает watchdog
+   */
+  void setUdpWatchdog(uint32_t _interval);
+
+  /**
+   * @brief получение интервала watchdog udp-приемника
+   *
+   * @return интервал в миллисекундах, 0 - watchdog отключен
+   */
+  uint32_t getUdpWatchdog();
 
   /**
    * @brief получение текущего порта для отправки/приема udp-пакетов
@@ -747,6 +773,26 @@ public:
    *                  одинаковым для всех связанных модулей
    */
   void setUdpPort(uint16_t _udp_port);
+
+  /**
+   * @brief установка интервала watchdog udp-приемника
+   *
+   * нулевой udp-датаграмма (пакет без данных) от любого устройства сети может
+   * навсегда остановить прием udp на esp32: parsePacket() отбраковывает такой
+   * пакет до чтения из сокета и больше не возвращает ни одного пакета, при
+   * этом отправка продолжает работать. watchdog пересоздает сокет, если
+   * входящих пакетов не было дольше заданного интервала.
+   *
+   * @param _interval интервал в миллисекундах; 0 отключает watchdog
+   */
+  void setUdpWatchdog(uint32_t _interval);
+
+  /**
+   * @brief получение интервала watchdog udp-приемника
+   *
+   * @return интервал в миллисекундах, 0 - watchdog отключен
+   */
+  uint32_t getUdpWatchdog();
 
   /**
    * @brief получение текущего порта для отправки/приема udp-пакетов

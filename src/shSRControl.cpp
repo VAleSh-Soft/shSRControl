@@ -156,10 +156,20 @@ static FS *file_system = NULL;
 static WiFiUDP *udp = NULL;
 static uint16_t udpPort = SR_DEFAULT_UDP_PORT;
 
+// watchdog udp-приемника. нулевой udp-датаграмма (empty payload) от любого
+// устройства сети затыкает приемник NetworkUDP на esp32: parsePacket()
+// отбраковывает такой пакет по FIONREAD==0 еще до recvfrom() и навсегда
+// остается в первой строке - прием встанет молча и до перезагрузки.
+// единственный надежный способ оправиться - пересоздать сокет
+static uint32_t udpWatchdogInterval = 0; // 0 - watchdog выключен
+static uint32_t udpLastRxTime = 0;
+static uint32_t udpWatchdogRetryTime = 0;
+
 static shBuzzer bzr;
 
 static String wifi_config_page = "";
 static String tasks_config_page = "";
+static bool dirtySwitchConfig = false;
 
 // ===================================================
 
@@ -195,6 +205,7 @@ static void find_remote_relays();
 static void set_udp_port(uint16_t _udp_port);
 static uint16_t get_udp_port();
 static bool start_udp_interaction(WiFiUDP *_udp, uint16_t _udp_port);
+static void handle_udp_watchdog(bool received);
 
 static int8_t addRelayToListOfRemoteRelays(const String &relay_name,
                                            const String &relay_type);
@@ -419,6 +430,18 @@ uint16_t shRelayControl::getUdpPort()
   return (get_udp_port());
 }
 
+void shRelayControl::setUdpWatchdog(uint32_t _interval)
+{
+  udpWatchdogInterval = _interval;
+  // отсчет начинаем с текущего момента, иначе watchdog сработает сразу
+  udpLastRxTime = millis();
+}
+
+uint32_t shRelayControl::getUdpWatchdog()
+{
+  return (udpWatchdogInterval);
+}
+
 void shRelayControl::setSerialObject(Print *_serial)
 {
   src_serial.setSerial(_serial);
@@ -544,6 +567,7 @@ void shRelayControl::tick()
     {
       receiveUdpPacket(packet_size);
     }
+    handle_udp_watchdog(packet_size > 0);
   }
 
   // обработка запросов сервера
@@ -1023,6 +1047,18 @@ uint16_t shSwitchControl::getUdpPort()
   return (get_udp_port());
 }
 
+void shSwitchControl::setUdpWatchdog(uint32_t _interval)
+{
+  udpWatchdogInterval = _interval;
+  // отсчет начинаем с текущего момента, иначе watchdog сработает сразу
+  udpLastRxTime = millis();
+}
+
+uint32_t shSwitchControl::getUdpWatchdog()
+{
+  return (udpWatchdogInterval);
+}
+
 void shSwitchControl::setSerialObject(Print *_serial)
 {
   src_serial.setSerial(_serial);
@@ -1144,6 +1180,19 @@ void shSwitchControl::tick()
     {
       receiveUdpPacket(packet_size);
     }
+    handle_udp_watchdog(packet_size > 0);
+  }
+
+  // сохранение настроек по итогам опроса удаленных реле;
+  // сохранение работает раз в минуту при условии, что имеются изменения
+  static unsigned long saveTimer = 0;
+  if (millis() - saveTimer >= 60000ul)
+  {
+    saveTimer = millis();
+    if (dirtySwitchConfig)
+    {
+      save_config_file(mtSwitch);
+    }
   }
 
   // обработка запросов сервера
@@ -1209,10 +1258,21 @@ void shSwitchControl::receiveUdpPacket(int _size)
     int8_t relay_index = getRelayIndexByName(arg_name);
     if (relay_index >= 0)
     {
-      switchArray[relay_index].relayFound = true;
+      // если реле найдено в списке, сбросить его счетчик
+      switchArray[relay_index].relayFaileCounter = RELAY_FAILURE_COUNTER;
       if (arg_for == sr_respond_str)
       {
-        switchArray[relay_index].relayDescription = get_argument(_resp, sr_descr_str);
+        String descr = get_argument(_resp, sr_descr_str);
+
+        // если изменилось описание, адрес или тип любого реле, поднимаем флаг сохранения конфига
+        if ((switchArray[relay_index].relayDescription != descr) ||
+            (switchArray[relay_index].relayAddress != remoteIP) ||
+            (switchArray[relay_index].relayType != r_type))
+        {
+          dirtySwitchConfig = true;
+        }
+        
+        switchArray[relay_index].relayDescription = descr;
         switchArray[relay_index].relayAddress = remoteIP;
         switchArray[relay_index].relayType = r_type;
         SRC_PRINT(switchArray[relay_index].relayName);
@@ -1536,7 +1596,7 @@ static bool get_value_of_argument(const String &_res, const String &_arg, String
   bool result = !error;
   if (result)
   {
-    result = doc[_arg].as<String>() != "NULL";
+    result = !doc[_arg].isNull();
   }
   else
   {
@@ -1574,21 +1634,22 @@ static bool send_udp_packet(const IPAddress &address, const char *buf, size_t bu
 
 static bool get_udp_string(String &_str, int _size)
 {
-#if defined(ARDUINO_ARCH_ESP8266)
-  if (_size > 1024)
+  if (_size <= 0 || _size > 1024)
   {
+    _str = "";
     SRC_PRINTLN(F("Error: too big size of UDP packet"));
-    udp->flush();
+#if !defined(ARDUINO_ARCH_ESP8266)
+    udp->clear();
+#endif
     return false;
   }
-#endif
+
   char *res = new (std::nothrow) char[_size + 1];
   if (res == nullptr)
   {
+    _str = "";
     SRC_PRINTLN(F("Error: memory allocation failed for UDP packet"));
-#if defined(ARDUINO_ARCH_ESP8266)
-    udp->flush();
-#else
+#if !defined(ARDUINO_ARCH_ESP8266)
     udp->clear();
 #endif
     return false;
@@ -1596,9 +1657,7 @@ static bool get_udp_string(String &_str, int _size)
 
   int read_bytes = udp->read(res, _size);
   res[read_bytes > 0 ? read_bytes : 0] = 0;
-#if defined(ARDUINO_ARCH_ESP8266)
-  udp->flush();
-#else
+#if !defined(ARDUINO_ARCH_ESP8266)
   udp->clear();
 #endif
   _str = String(res);
@@ -1613,6 +1672,44 @@ static String get_argument(const String &_res, const String &_arg)
   String result = "";
   get_value_of_argument(_res, _arg, result);
   return result;
+}
+
+// обслуживает watchdog udp-приемника. вызывается из tick() каждого модуля:
+// - если пакет принят - сбрасывает таймер
+// - если udpWatchdogInterval > 0 и пакетов не было дольше интервала -
+//   пересоздает сокет (лечит зависание от нулевого датаграмма)
+static void handle_udp_watchdog(bool received)
+{
+  uint32_t now = millis();
+  if (received)
+  {
+    udpLastRxTime = now;
+    return;
+  }
+  if (udpWatchdogInterval == 0 || udp == NULL)
+  {
+    return;
+  }
+  if (now - udpLastRxTime < udpWatchdogInterval)
+  {
+    return;
+  }
+  if (now - udpWatchdogRetryTime < UDP_WATCHDOG_RETRY_PAUSE)
+  {
+    return;
+  }
+  udpWatchdogRetryTime = now;
+  SRC_PRINTLN(F("UDP watchdog: no packets received, restarting socket"));
+  udp->stop();
+  if (udp->begin(udpPort))
+  {
+    SRC_PRINTLN(F("UDP socket restarted OK"));
+  }
+  else
+  {
+    SRC_PRINTLN(F("UDP socket restart failed"));
+  }
+  udpLastRxTime = now;
 }
 
 static String get_local_relay_type(int8_t index)
@@ -1765,7 +1862,10 @@ static void send_command_for_relay(int8_t index, const String &command)
         (index < relayCount) &&
         (switchArray[index].relayName != emptyString))
     {
-      if (switchArray[index].relayFound)
+      // команда отправляется только при условии, что счетчик отказов этого реле больше нуля
+      // и IP этого реле задано
+      if (switchArray[index].relayFaileCounter > 0 &&
+          switchArray[index].relayAddress != IPAddress(0ul))
       {
         String s = get_json_string_to_send(switchArray[index].relayName,
                                            command);
@@ -1776,7 +1876,9 @@ static void send_command_for_relay(int8_t index, const String &command)
         SRC_PRINT(switchArray[index].relayAddress);
         SRC_PRINT(F("; command: "));
         SRC_PRINTLN(command);
-        switchArray[index].relayFound = false;
+        // уменьшить счетчик отказов реле - после трех отказов реле считается
+        // потерянным; если реле отзовется, то счетчик снова сбрасывается
+        switchArray[index].relayFaileCounter -= 1;
         send_udp_packet(switchArray[index].relayAddress, s.c_str(), s.length());
       }
       else
@@ -1798,11 +1900,6 @@ static void send_command_for_relay(int8_t index, const String &command)
 
 static void find_remote_relays()
 {
-  for (uint8_t i = 0; i < relayCount; i++)
-  {
-    switchArray[i].relayFound = false;
-  }
-
   IPAddress broadcastAddress = get_broadcast_address();
 
   String s = get_json_string_to_send(sr_any_str, sr_respond_str);
@@ -1826,6 +1923,8 @@ static bool start_udp_interaction(WiFiUDP *_udp, uint16_t _udp_port)
 {
   udp = _udp;
   udpPort = _udp_port;
+  udpLastRxTime = millis();
+  udpWatchdogRetryTime = millis();
   SRC_PRINT(F("Starting UDP..."));
   if (udp->begin(udpPort))
   {
@@ -2425,6 +2524,31 @@ static void get_relay_data_json(JsonObject &rel,
   rel[sr_relay_type_str] = _type;
 }
 
+// дополняет JSON конфигурации выключателя адресами удаленных реле:
+// фронтенд эти адреса не передает, а без них сохраненный конфиг теряет
+// единственный источник адресов для прямой отправки команд.
+// выполняется инъекция в уже созданный doc, а не повторная аллокация
+// CONFIG_SIZE - на esp-01 такой пик недопустим
+static void inject_relay_addresses(DynamicJsonDocument &doc)
+{
+  if (switchArray == NULL)
+  {
+    return;
+  }
+
+  JsonArray relays = doc[sr_relays_str];
+  int8_t count = (int8_t)relays.size();
+  if (count > relayCount)
+  {
+    count = relayCount;
+  }
+
+  for (int8_t i = 0; i < count; i++)
+  {
+    relays[i][sr_ip_addr_str] = switchArray[i].relayAddress.toString();
+  }
+}
+
 static void get_config_json_doc(DynamicJsonDocument &doc, srModuleType _mdl)
 {
   if ((uint8_t)_mdl <= 1)
@@ -2761,7 +2885,7 @@ static void handleWriteNtpData()
 
 static void getStringValue(String &_var, const String &_val)
 {
-  _var = (_val != "NULL") ? _val : "";
+  _var = (_val != "null") ? _val : "";
 }
 
 static void handleSetConfig()
@@ -2800,6 +2924,11 @@ static void handleSetConfig()
       }
 
       load_setting(mtSwitch, doc);
+      // фронтенд не передает addr, дополняем браузерный JSON адресами из
+      // памяти: только так addr доживает до файла. Инъекция в уже
+      // существующий doc, а не повторное его создание, - на esp-01 вторая
+      // аллокация CONFIG_SIZE в пике недопустима
+      inject_relay_addresses(doc);
       save_config_file(mtSwitch, doc);
       find_remote_relays();
     }
@@ -3037,6 +3166,14 @@ static bool load_setting(srModuleType _mdl, DynamicJsonDocument &doc)
                      doc[sr_relays_str][i][sr_relay_type_str].as<String>());
       getStringValue(switchArray[i].relayDescription,
                      doc[sr_relays_str][i][sr_descr_str].as<String>());
+      String ip_str;
+      IPAddress ip;
+      getStringValue(ip_str,
+                     doc[sr_relays_str][i][sr_ip_addr_str].as<String>());
+      if (ip.fromString(ip_str))
+      {
+        switchArray[i].relayAddress = ip;
+      }
     }
     checkInterval = (doc[sr_check_interval_str].isNull()) ? SR_DEFAULT_CHECK_INTERVAL
                                                           : doc[sr_check_interval_str].as<uint32_t>() * 60000ul;
@@ -3143,6 +3280,102 @@ static String get_config_file_name(srModuleType _mdl)
   }
 }
 
+// ==== защита soft WDT при операциях с flash =========
+//
+// на esp8266 операции с flash не кормят soft WDT: ни мусорщик SPIFFS
+// (spiffs_gc.cpp), ни ядро файловой системы (spiffs_nucleus.cpp) не вызывают
+// ни yield(), ни system_soft_wdt_feed(). при этом ESP.wdtEnable(N) в ядре
+// 3.1.2 игнорирует аргумент (обращение к system_soft_wdt_restart() без
+// установки таймаута), так что расширить таймаут невозможно. остается только
+// снимать watchdog на время операции.
+//
+// это безопасно: чтение/запись файла конфигурации заведомо короче 6 секунд,
+// после которых срабатывает неотключаемый hard WDT.
+
+// счетчик вложенности: load_config_file вызывает save_config_file, когда
+// файл не найден. без счетчика первый деструктор вернул бы watchdog в строй
+// раньше времени.
+#if defined(ARDUINO_ARCH_ESP8266)
+static int8_t wdt_depth = 0;
+#endif
+
+class srFlashWdtGuard
+{
+public:
+  srFlashWdtGuard()
+  {
+#if defined(ARDUINO_ARCH_ESP8266)
+    if (wdt_depth++ == 0)
+    {
+      ESP.wdtDisable();
+    }
+#endif
+  }
+
+  ~srFlashWdtGuard()
+  {
+#if defined(ARDUINO_ARCH_ESP8266)
+    if (--wdt_depth == 0)
+    {
+      ESP.wdtFeed();
+      // явный аргумент обязателен: wdtEnable объявлена в двух перегрузках
+      // (uint32_t и WDTO_t) и обе имеют значение по умолчанию, так что
+      // вызов без аргументов неоднозначен. число не конвертируется в enum
+      // неявно, поэтому перегрузка выбирается однозначно
+      ESP.wdtEnable((uint32_t)0);
+    }
+#endif
+  }
+
+  // копия вернула бы watchdog в строй раньше времени, а в save_config_file
+  // несколько точек выхода - RAII здесь обязателен
+  srFlashWdtGuard(const srFlashWdtGuard &) = delete;
+  srFlashWdtGuard &operator=(const srFlashWdtGuard &) = delete;
+};
+
+// разкармливание watchdog между блоками записи. нужно на esp32, где watchdog
+// не снимается, и как вторая линия защиты: мусорщик SPIFFS может сработать
+// внутри одного File::write(), между вызовами его не поймать
+static void feed_watchdog()
+{
+#if defined(ARDUINO_ARCH_ESP8266)
+  ESP.wdtFeed();
+#else
+  yield();
+#endif
+}
+
+class srWdtFeedingFile : public Print
+{
+public:
+  srWdtFeedingFile(File &_file, size_t _chunk = 128)
+      : configFile(_file), chunk(_chunk), pending(0)
+  {
+  }
+
+  size_t write(uint8_t b) override
+  {
+    return write(&b, 1);
+  }
+
+  size_t write(const uint8_t *buffer, size_t size) override
+  {
+    size_t written = configFile.write(buffer, size);
+    pending += written;
+    if (pending >= chunk)
+    {
+      pending = 0;
+      feed_watchdog();
+    }
+    return written;
+  }
+
+private:
+  File &configFile;
+  size_t chunk;
+  size_t pending;
+};
+
 static bool save_config_file(srModuleType _mdl)
 {
   DynamicJsonDocument doc(CONFIG_SIZE);
@@ -3162,12 +3395,15 @@ static bool save_config_file(srModuleType _mdl, DynamicJsonDocument &doc)
   SRC_PRINT(F("Save settings to file "));
   SRC_PRINTLN(fileName);
 
+  // open/write/close целиком вне действия soft WDT - см. srFlashWdtGuard
+  srFlashWdtGuard wdt_guard;
+
   File configFile;
 
-  // удалить существующий файл, иначе конфигурация будет добавлена ​​к файлу
-  file_system->remove(fileName);
-
-  // Открыть файл для записи
+  // режим "w" уже дает OM_CREATE | OM_TRUNCATE -> SPIFFS_CREAT | SPIFFS_TRUNC,
+  // то есть файл обрезается, а не дополняется. предварительный remove() был
+  // лишней тяжелой операцией с возможным GC - именно на нем и происходил срыв
+  // в soft WDT на esp-01
   configFile = file_system->open(fileName, "w");
 
   if (!configFile)
@@ -3178,10 +3414,15 @@ static bool save_config_file(srModuleType _mdl, DynamicJsonDocument &doc)
   }
 
   // сериализовать JSON-файл
-  bool result = serializeJson(doc, configFile);
+  srWdtFeedingFile out(configFile);
+  bool result = serializeJson(doc, out);
   if (result)
   {
     SRC_PRINTLN(F("OK"));
+    if (_mdl == mtSwitch)
+    {
+      dirtySwitchConfig = false;
+    }
   }
   else
   {
@@ -3200,6 +3441,11 @@ static bool load_config_file(srModuleType _mdl)
 
   SRC_PRINT(F("Load settings from file "));
   SRC_PRINTLN(fileName);
+
+  // exists/open/deserializeJson/close тоже блокируют CPU в flash - см.
+  // srFlashWdtGuard. save_config_file при отсутствии файла попадет под
+  // вложенный guard, для чего в нем и нужен счетчик вложенности
+  srFlashWdtGuard wdt_guard;
 
   // находим и открываем для чтения файл конфигурации
   bool result = file_system &&
