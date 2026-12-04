@@ -80,12 +80,12 @@ private:
   unsigned long dbl_timer = 0; // таймер двойного клика
 
   // получение состояния бита
-  bool getFlag(uint8_t _bit);
+  bool getFlag(uint8_t _bit) const;
   // установка состояния бита
   void setFlag(uint8_t _bit, bool x);
 
   // получение мгновенного состояния кнопки - нажата/не нажата с учетом типа подключения и без учета дребезга контактов
-  bool getContactsState();
+  bool getContactsState() const;
 
   // установка кнопке состояния "только что нажата" или "только что отпущена"
   void setBtnUpDown(bool flag, unsigned long thisMls);
@@ -98,10 +98,10 @@ public:
   uint8_t getButtonState();
 
   // получение состояния кнопки по результату последнего опроса
-  uint8_t getLastState();
+  uint8_t getLastState() const;
 
   // возвращает true, если по результатам последнего вызова метода getButtonState() кнопка нажата;
-  bool isButtonClosed();
+  bool isButtonClosed() const;
 
   // определение одновременного нажатия двух кнопок; возвращает true, если в момент возникновения события btn_state текущей кнопки кнопка _but уже нажата; если метод вернул true, состояние обеих кнопок сбрасывается;
   bool isSecondButtonPressed(srButton *_but, uint8_t btn_state = BTN_DOWN);

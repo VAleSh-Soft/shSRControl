@@ -23,22 +23,26 @@ typedef WebServer shWebServer;
 #else
 typedef ESP8266WebServer shWebServer;
 #endif
-typedef void (*srRelayCallback)(void); // тип - указатель для Callback-функции
+typedef void (*srRelayCallback)(void); // тип - указатель для Callback-функции виртуального реле
+typedef void (*srGTCallback)(void); // тип - указатель для Callback-функции глобальной задачи
 
 // ==== настройки ====================================
 
-#define SR_DEFAULT_UDP_PORT 54321         // номер порта по умолчанию для обмена udp-пакетами
-#define SR_DEFAULT_CHECK_INTERVAL 60000ul // интервал опроса удаленных реле модулем выключателя, миллисекунд
-#define SR_SIZE_LIST_OF_REMOTE_RELAYS 10  // максимальный размер списка доступных в сети удаленных реле
-#define UDP_WATCHDOG_RETRY_PAUSE 30000ul  // минимальный пауза между срабатываниями UdpWatchdog, милисекунд
-#define RELAY_FAILURE_COUNTER 3           // счетчик попыток отправки команды удаленному реле, после которого
-                                          // реле считается потерянным
+#define SR_DEFAULT_UDP_PORT 54321           // номер порта по умолчанию для обмена udp-пакетами
+#define SR_DEFAULT_CHECK_INTERVAL 60000ul   // интервал опроса удаленных реле модулем выключателя, миллисекунд
+#define SR_SIZE_LIST_OF_REMOTE_RELAYS 10    // максимальный размер списка доступных в сети удаленных реле
+#define SR_UDP_WATCHDOG_RETRY_PAUSE 30000ul // минимальный пауза между срабатываниями UdpWatchdog, милисекунд
+#define SR_RELAY_FAILURE_COUNTER 3          // счетчик попыток отправки команды удаленному реле, после
+                                            // которого реле считается потерянным
 
-// нижняя граница времени в формате unix-time для проверки, установлено ли время модуля
-// (нужно для работы планировщика задач)
-static const time_t SR_MIN_VALID_TIME = 1793480400;
-// время модуля считается установленным, если оно больше нижней границы (01.11.2026 00:00 MSK); если часы
-// не синхронизированы, time() вернет время с момента включения модуля, т.е. заведомо меньше этой границы
+static const time_t SR_MIN_VALID_TIME = 1793480400; // нижняя граница времени в формате unix-time для
+                                                    // проверки, установлено ли время модуля (нужно для
+                                                    // работы планировщика задач);
+                                                    // время модуля считается установленным, если оно
+                                                    // больше нижней границы (01.11.2026 00:00 MSK);
+                                                    // если часы не синхронизированы, time() вернет время
+                                                    // с момента включения модуля, т.е. заведомо меньше
+                                                    // этой границы
 
 // ==== данные планировщика задач ====================
 
@@ -98,12 +102,12 @@ enum srModuleType : uint8_t
 // описание свойств реле
 struct shRelayData
 {
-  String relayName;              // имя реле
-  int8_t relayPin;               // пин, к которому подключено реле
-  uint8_t relayControlLevel;     // управляющий уровень реле (LOW или HIGH)
-  bool relayLastState;           // последнее состояние реле
-  String relayDescription;       // описание реле
-  srButton *relayButton;         // указатель на локальную кнопку, привязанную к реле
+  String relayName;           // имя реле
+  int8_t relayPin;            // пин, к которому подключено реле
+  uint8_t relayControlLevel;  // управляющий уровень реле (LOW или HIGH)
+  bool relayLastState;        // последнее состояние реле
+  String relayDescription;    // описание реле
+  srButton *relayButton;      // указатель на локальную кнопку, привязанную к реле
   srRelayCallback relayCallback; // указатель на Callback-функцию, которая будет вызываться вместо переключения реле
 
   shRelayData()
@@ -161,7 +165,7 @@ struct shSwitchData
   shSwitchData()
       : relayName(""),
         relayDescription(""),
-        relayFaileCounter(RELAY_FAILURE_COUNTER),
+        relayFaileCounter(SR_RELAY_FAILURE_COUNTER),
         relayAddress(IPAddress(0ul)),
         relayButton(NULL),
         relayType("relay") {}
@@ -170,7 +174,7 @@ struct shSwitchData
                int8_t relay_button_pin = -1)
       : relayName(relay_name),
         relayDescription(""),
-        relayFaileCounter(RELAY_FAILURE_COUNTER),
+        relayFaileCounter(SR_RELAY_FAILURE_COUNTER),
         relayAddress(IPAddress(0ul)),
         relayButton((relay_button_pin < 0)
                         ? NULL
@@ -187,9 +191,14 @@ struct shSwitchData
 class shRelayControl
 {
 private:
+  srGTCallback gt_callback = NULL;
+  uint32_t gt_timeout = 0;
+  unsigned long gt_timer = 0;
+  bool gt_state = false;
+
   void respondToRelayCheck(int8_t index, const IPAddress &remote_ip);
   void receiveUdpPacket(int _size);
-  int8_t getRelayIndexByName(const String &_name);
+  int8_t getRelayIndexByName(const String &_name) const;
   void setState(int8_t relay_index, const String &comm, const IPAddress &remote_ip);
 
 public:
@@ -249,7 +258,7 @@ public:
   /**
    * @brief установка интервала watchdog udp-приемника
    *
-   * нулевой udp-датаграмма (пакет без данных) от любого устройства сети может
+   * нулевой udp-пакет (пакет без данных) от любого устройства сети может
    * навсегда остановить прием udp на esp32: parsePacket() отбраковывает такой
    * пакет до чтения из сокета и больше не возвращает ни одного пакета, при
    * этом отправка продолжает работать. watchdog пересоздает сокет, если
@@ -267,14 +276,14 @@ public:
    *
    * @return интервал в миллисекундах, 0 - watchdog отключен
    */
-  uint32_t getUdpWatchdog();
+  uint32_t getUdpWatchdog() const;
 
   /**
    * @brief получение текущего порта для отправки/приема udp-пакетов
    *
    * @return uint16_t
    */
-  uint16_t getUdpPort();
+  uint16_t getUdpPort() const;
 
   /**
    * @brief установка интерфейса для вывода отладочных сообщений
@@ -296,7 +305,7 @@ public:
    * @return true
    * @return false
    */
-  bool getLogOnState();
+  bool getLogOnState() const;
 
   /**
    * @brief включить/выключить озвучивание нажатия локальных кнопок
@@ -396,7 +405,7 @@ public:
    *
    * @return String "on" - включено; "off" - отключено
    */
-  String getRelayState(int8_t index);
+  String getRelayState(int8_t index) const;
 
   /**
    * @brief получение информации о текущем состоянии реле (включено/отключено)
@@ -405,7 +414,7 @@ public:
    *
    * @return String  "on" - включено; "off" - отключено
    */
-  String getRelayState(const String &_name);
+  String getRelayState(const String &_name) const;
 
   /**
    * @brief установка описания модуля
@@ -419,7 +428,7 @@ public:
    *
    * @return String
    */
-  String getModuleDescription();
+  String getModuleDescription() const;
 
   /**
    * @brief установка имени модуля
@@ -433,7 +442,7 @@ public:
    *
    * @return String
    */
-  String getModuleName();
+  String getModuleName() const;
 
   /**
    * @brief сохранение и восстановление последнего состояния реле при перезапуске модуля
@@ -448,7 +457,7 @@ public:
    * @return true
    * @return false
    */
-  bool getSaveStateOfRelay();
+  bool getSaveStateOfRelay() const;
 
   /**
    * @brief установка нового сетевого имени реле
@@ -465,7 +474,7 @@ public:
    *
    * @return String
    */
-  String getRelayName(int8_t index);
+  String getRelayName(int8_t index) const;
 
   /**
    * @brief установка нового описания реле
@@ -482,7 +491,7 @@ public:
    *
    * @return String
    */
-  String getRelayDescription(int8_t index);
+  String getRelayDescription(int8_t index) const;
 
   /**
    * @brief установка нового имени файла для сохранения настроек
@@ -500,7 +509,7 @@ public:
    *
    * @return String
    */
-  String getFileName(srModuleType _mdl = mtRelay);
+  String getFileName(srModuleType _mdl = mtRelay) const;
 
   /**
    * @brief сохранение настроек в файл
@@ -541,7 +550,7 @@ public:
    *
    * @return time_t время в формате unix time
    */
-  time_t getTimeFromModule();
+  time_t getTimeFromModule() const;
 
   /**
    * @brief установить смещение времени по часовому поясу
@@ -555,7 +564,7 @@ public:
    *
    * @return time_t смещение в минутах
    */
-  time_t getTimeZoneOffset();
+  time_t getTimeZoneOffset() const;
 
   /**
    * @brief установка данных для работы с NTP-серверами
@@ -577,28 +586,28 @@ public:
    *
    * @return true - включено, false - выключено
    */
-  bool getNtpStatus();
+  bool getNtpStatus() const;
 
   /**
    * @brief получить первый NTP-сервер
    *
    * @return String
    */
-  String getNtpServer1();
+  String getNtpServer1() const;
 
   /**
    * @brief получить второй NTP-сервер
    *
    * @return String
    */
-  String getNtpServer2();
+  String getNtpServer2() const;
 
   /**
    * @brief получить третий NTP-сервер
    *
    * @return String
    */
-  String getNtpServer3();
+  String getNtpServer3() const;
 
   /**
    * @brief добавление задачи в планировщик
@@ -652,7 +661,7 @@ public:
    *
    * @return uint8_t
    */
-  uint8_t getTaskCount(bool is_active = false);
+  uint8_t getTaskCount(bool is_active = false) const;
 
   /**
    * @brief установить статус задачи - активна / выключена
@@ -680,7 +689,7 @@ public:
    *
    * @return uint8_t
    */
-  uint8_t getButtonState(uint8_t _idx);
+  uint8_t getButtonState(uint8_t _idx) const;
 
   /**
    * @brief возвращает true, если по результатам последнего вызова метода getButtonState() кнопка нажата
@@ -688,7 +697,7 @@ public:
    * @return true
    * @return false
    */
-  bool isButtonClosed(uint8_t _idx);
+  bool isButtonClosed(uint8_t _idx) const;
 
   /**
    * @brief определение одновременного нажатия двух кнопок; возвращает true, если в момент возникновения события btn_state кнопки с индексом _idx кнопка _but уже нажата; если метод вернул true, состояние обеих кнопок сбрасывается
@@ -727,6 +736,54 @@ public:
    * @param new_timeout
    */
   void setButtonTimeoutOfDebounce(uint8_t _idx, uint16_t new_timeout);
+
+  /**
+   * @brief добавление глобальной задачи
+   *
+   * @param _timeout интервал выполнения задачи, милисекунд
+   * @param _callback функция, которая будет вызываться при срабатывании задачи;
+   *                  функция не должна принимать никаких аргументов и не должна
+   *                  возвращать никаких значений;
+   * @param _state активна ли задача с момента добавления
+   */
+  void addGlobalTask(uint32_t _timeout, srGTCallback _callback, bool _state = true);
+
+  /**
+   * @brief удаление глобальной задачи
+   *
+   */
+  void delGlobalTask();
+
+  /**
+   * @brief установка интервала выполнения глобальной задачи
+   *
+   * @param _timeout интервал выполнения задачи, милисекунд; должен быть больше 0, 
+   *                 иначе метод ничего делать не станет
+   * @param _restart  перезапускать или нет задачу с новым интервалом
+   */
+  void setGlobalTaskTimeout(uint32_t _timeout, bool _restart);
+
+  /**
+   * @brief получение текущего интервала выполнения глобальной задачи
+   *
+   * @return uint32
+   */
+  uint32_t getGlobalTaskTimeout() const;
+
+  /**
+   * @brief установка состояния глобальной задачи
+   *
+   * @param _status новое состояние глобальной задачи
+   */
+  void setGlobalTaskState(bool _state);
+
+  /**
+   * @brief получение текущего состояния глобальной задачи
+   *
+   * @return true
+   * @return false
+   */
+  bool getGlobalTaskState() const;
 };
 
 // ==== shSwitchControl class ==========================
@@ -738,8 +795,13 @@ public:
 class shSwitchControl
 {
 private:
+  srGTCallback gt_callback = NULL;
+  uint32_t gt_timeout = 0;
+  unsigned long gt_timer = 0;
+  bool gt_state = false;
+
   void receiveUdpPacket(int _size);
-  int8_t getRelayIndexByName(const String &_name);
+  int8_t getRelayIndexByName(const String &_name) const;
 
 public:
   /**
@@ -777,7 +839,7 @@ public:
   /**
    * @brief установка интервала watchdog udp-приемника
    *
-   * нулевой udp-датаграмма (пакет без данных) от любого устройства сети может
+   * нулевой udp-пакет (пакет без данных) от любого устройства сети может
    * навсегда остановить прием udp на esp32: parsePacket() отбраковывает такой
    * пакет до чтения из сокета и больше не возвращает ни одного пакета, при
    * этом отправка продолжает работать. watchdog пересоздает сокет, если
@@ -792,14 +854,14 @@ public:
    *
    * @return интервал в миллисекундах, 0 - watchdog отключен
    */
-  uint32_t getUdpWatchdog();
+  uint32_t getUdpWatchdog() const;
 
   /**
    * @brief получение текущего порта для отправки/приема udp-пакетов
    *
    * @return uint16_t
    */
-  uint16_t getUdpPort();
+  uint16_t getUdpPort() const;
 
   /**
    * @brief установка интерфейса для вывода отладочных сообщений
@@ -821,7 +883,7 @@ public:
    * @return true
    * @return false
    */
-  bool getLogOnState();
+  bool getLogOnState() const;
 
   /**
    * @brief включить/выключить подачу звукового сигнала об ошибке отправки команды удаленному реле
@@ -837,7 +899,7 @@ public:
    * @return true
    * @return false
    */
-  bool getErrorBuzzerState();
+  bool getErrorBuzzerState() const;
 
   /**
    * @brief настройка звукового сигнала для нажатия кнопок
@@ -859,7 +921,7 @@ public:
    *
    * @return uint32_t
    */
-  uint32_t getCheckTimer();
+  uint32_t getCheckTimer() const;
 
   /**
    * @brief запуск модуля
@@ -955,7 +1017,7 @@ public:
    *
    * @return String
    */
-  String getModuleDescription();
+  String getModuleDescription() const;
 
   /**
    * @brief установка имени модуля
@@ -969,7 +1031,7 @@ public:
    *
    * @return String
    */
-  String getModuleName();
+  String getModuleName() const;
 
   /**
    * @brief установка сетевого имени удаленного реле, которым будет управлять кнопка с индексом index в массиве
@@ -986,7 +1048,7 @@ public:
    *
    * @return String
    */
-  String getRelayName(int8_t index);
+  String getRelayName(int8_t index) const;
 
   /**
    * @brief установка нового имени файла для сохранения настроек
@@ -1003,7 +1065,7 @@ public:
    *
    * @return String
    */
-  String getFileName(srModuleType _mdl = mtSwitch);
+  String getFileName(srModuleType _mdl = mtSwitch) const;
 
   /**
    * @brief сохранение настроек в файл
@@ -1044,7 +1106,7 @@ public:
    *
    * @return time_t время в формате unix time
    */
-  time_t getTimeFromModule();
+  time_t getTimeFromModule() const;
 
   /**
    * @brief установить смещение времени по часовому поясу
@@ -1058,7 +1120,7 @@ public:
    *
    * @return time_t смещение в минутах
    */
-  time_t getTimeZoneOffset();
+  time_t getTimeZoneOffset() const;
 
   /**
    * @brief установка данных для работы с NTP-серверами
@@ -1081,28 +1143,28 @@ public:
    * @return true - включено
    * @return false - выключено
    */
-  bool getNtpStatus();
+  bool getNtpStatus() const;
 
   /**
    * @brief получить первый NTP-сервер
    *
    * @return String
    */
-  String getNtpServer1();
+  String getNtpServer1() const;
 
   /**
    * @brief получить второй NTP-сервер
    *
    * @return String
    */
-  String getNtpServer2();
+  String getNtpServer2() const;
 
   /**
    * @brief получить третий NTP-сервер
    *
    * @return String
    */
-  String getNtpServer3();
+  String getNtpServer3() const;
 
   /**
    * @brief добавление задачи в планировщик
@@ -1155,7 +1217,7 @@ public:
    *
    * @return uint8_t
    */
-  uint8_t getTaskCount(bool is_active = false);
+  uint8_t getTaskCount(bool is_active = false) const;
 
   /**
    * @brief установить статус задачи - активна / выключена
@@ -1183,7 +1245,7 @@ public:
    *
    * @return uint8_t
    */
-  uint8_t getButtonState(uint8_t _idx);
+  uint8_t getButtonState(uint8_t _idx) const;
 
   /**
    * @brief возвращает true, если по результатам последнего вызова метода getButtonState() кнопка нажата
@@ -1191,7 +1253,7 @@ public:
    * @return true
    * @return false
    */
-  bool isButtonClosed(uint8_t _idx);
+  bool isButtonClosed(uint8_t _idx) const;
 
   /**
    * @brief определение одновременного нажатия двух кнопок; возвращает true, если в момент возникновения события btn_state кнопки с индексом _idx кнопка _but уже нажата; если метод вернул true, состояние обеих кнопок сбрасывается
@@ -1230,6 +1292,54 @@ public:
    * @param new_timeout
    */
   void setButtonTimeoutOfDebounce(uint8_t _idx, uint16_t new_timeout);
+
+  /**
+   * @brief добавление глобальной задачи
+   *
+   * @param _timeout интервал выполнения задачи, милисекунд
+   * @param _callback функция, которая будет вызываться при срабатывании задачи;
+   *                  функция не должна принимать никаких аргументов и не должна
+   *                  возвращать никаких значений;
+   * @param _state активна ли задача с момента добавления
+   */
+  void addGlobalTask(uint32_t _timeout, srGTCallback _callback, bool _state = true);
+
+  /**
+   * @brief удаление глобальной задачи
+   *
+   */
+  void delGlobalTask();
+
+  /**
+   * @brief установка интервала выполнения глобальной задачи
+   *
+   * @param _timeout интервал выполнения задачи, милисекунд; должен быть больше 0, 
+   *                 иначе метод ничего делать не станет
+   * @param _restart  перезапускать или нет задачу с новым интервалом
+   */
+  void setGlobalTaskTimeout(uint32_t _timeout, bool _restart);
+
+  /**
+   * @brief получение текущего интервала выполнения глобальной задачи
+   *
+   * @return uint32
+   */
+  uint32_t getGlobalTaskTimeout() const;
+
+  /**
+   * @brief установка состояния глобальной задачи
+   *
+   * @param _status новое состояние глобальной задачи
+   */
+  void setGlobalTaskState(bool _state);
+
+  /**
+   * @brief получение текущего состояния глобальной задачи
+   *
+   * @return true
+   * @return false
+   */
+  bool getGlobalTaskState() const;
 };
 
 // ==== shBuzzer class ===============================
@@ -1250,7 +1360,7 @@ public:
   shBuzzer();
 
   void setState(bool _state, int8_t _pin = -1);
-  bool getState();
+  bool getState() const;
   void startBuzzer(uint8_t _num, uint16_t _freq = 500, uint32_t _dur = 50);
   void stopBuzzer();
   void beep();

@@ -156,7 +156,7 @@ static FS *file_system = NULL;
 static WiFiUDP *udp = NULL;
 static uint16_t udpPort = SR_DEFAULT_UDP_PORT;
 
-// watchdog udp-приемника. нулевой udp-датаграмма (empty payload) от любого
+// watchdog udp-приемника. нулевой udp-пакет (empty payload) от любого
 // устройства сети затыкает приемник NetworkUDP на esp32: parsePacket()
 // отбраковывает такой пакет по FIONREAD==0 еще до recvfrom() и навсегда
 // остается в первой строке - прием встанет молча и до перезагрузки.
@@ -425,7 +425,7 @@ void shRelayControl::setUdpPort(uint16_t _udp_port)
   set_udp_port(_udp_port);
 }
 
-uint16_t shRelayControl::getUdpPort()
+uint16_t shRelayControl::getUdpPort() const
 {
   return (get_udp_port());
 }
@@ -437,7 +437,7 @@ void shRelayControl::setUdpWatchdog(uint32_t _interval)
   udpLastRxTime = millis();
 }
 
-uint32_t shRelayControl::getUdpWatchdog()
+uint32_t shRelayControl::getUdpWatchdog() const
 {
   return (udpWatchdogInterval);
 }
@@ -452,7 +452,7 @@ void shRelayControl::setLogOnState(bool _on)
   src_serial.setLogOnOff(_on);
 }
 
-bool shRelayControl::getLogOnState() { return (src_serial.getLogOnOff()); }
+bool shRelayControl::getLogOnState() const { return (src_serial.getLogOnOff()); }
 
 void shRelayControl::setButtonBuzzerState(bool _state, int8_t _pin)
 {
@@ -576,6 +576,16 @@ void shRelayControl::tick()
     http_server->handleClient();
   }
   delay(1);
+
+  // запускаем привязанную функцию
+  if (gt_callback != NULL && gt_state && gt_timeout > 0)
+  {
+    if (millis() - gt_timer >= gt_timeout)
+    {
+      gt_timer = millis();
+      gt_callback();
+    }
+  }
 }
 
 void shRelayControl::respondToRelayCheck(int8_t index, const IPAddress &remote_ip)
@@ -670,7 +680,7 @@ void shRelayControl::receiveUdpPacket(int _size)
   }
 }
 
-int8_t shRelayControl::getRelayIndexByName(const String &_name)
+int8_t shRelayControl::getRelayIndexByName(const String &_name) const
 {
   int8_t result = -1;
   if (_name.length() > 0)
@@ -759,12 +769,12 @@ void shRelayControl::setStateForAll(bool state)
   }
 }
 
-String shRelayControl::getRelayState(int8_t index)
+String shRelayControl::getRelayState(int8_t index) const
 {
   return (get_relay_state(index));
 }
 
-String shRelayControl::getRelayState(const String &_name)
+String shRelayControl::getRelayState(const String &_name) const
 {
   return (get_relay_state(getRelayIndexByName(_name)));
 }
@@ -774,7 +784,7 @@ void shRelayControl::setModuleDescription(const String &_descr)
   module_description = _descr;
 }
 
-String shRelayControl::getModuleDescription()
+String shRelayControl::getModuleDescription() const
 {
   return (module_description);
 }
@@ -784,7 +794,7 @@ void shRelayControl::setModuleName(const String &_name)
   module_name = _name;
 }
 
-String shRelayControl::getModuleName()
+String shRelayControl::getModuleName() const
 {
   return (module_name);
 }
@@ -794,7 +804,7 @@ void shRelayControl::setSaveStateOfRelay(bool _state)
   save_state_of_relay = _state;
 }
 
-bool shRelayControl::getSaveStateOfRelay()
+bool shRelayControl::getSaveStateOfRelay() const
 {
   return (save_state_of_relay);
 }
@@ -806,7 +816,7 @@ void shRelayControl::setRelayName(int8_t index, const String &_name)
     relayArray[index].relayName = _name;
   }
 }
-String shRelayControl::getRelayName(int8_t index)
+String shRelayControl::getRelayName(int8_t index) const
 {
   String result = "";
   if ((index >= 0) && (index < relayCount))
@@ -825,7 +835,7 @@ void shRelayControl::setRelayDescription(int8_t index, const String &_descr)
   }
 }
 
-String shRelayControl::getRelayDescription(int8_t index)
+String shRelayControl::getRelayDescription(int8_t index) const
 {
   String result = "";
   if ((index >= 0) && (index < relayCount))
@@ -841,7 +851,7 @@ void shRelayControl::setFileName(const String &_name, srModuleType _mdl)
   set_config_file_name(_name, _mdl);
 }
 
-String shRelayControl::getFileName(srModuleType _mdl)
+String shRelayControl::getFileName(srModuleType _mdl) const
 {
   return (get_config_file_name(_mdl));
 }
@@ -871,7 +881,7 @@ void shRelayControl::setTimeToModule(time_t _now)
   set_local_time(_now);
 }
 
-time_t shRelayControl::getTimeFromModule()
+time_t shRelayControl::getTimeFromModule() const
 {
   return get_local_time();
 }
@@ -881,7 +891,7 @@ void shRelayControl::setTimeZoneOffset(time_t _tz)
   set_time_zone_offset(_tz);
 }
 
-time_t shRelayControl::getTimeZoneOffset()
+time_t shRelayControl::getTimeZoneOffset() const
 {
   return tz_offset / 60;
 }
@@ -895,22 +905,22 @@ void shRelayControl::setNtpData(bool _enabled,
   set_ntp_data(_enabled, _tz, _ntp_srv1, _ntp_srv2, _ntp_srv3);
 }
 
-bool shRelayControl::getNtpStatus()
+bool shRelayControl::getNtpStatus() const
 {
   return ntp_enabled;
 }
 
-String shRelayControl::getNtpServer1()
+String shRelayControl::getNtpServer1() const
 {
   return ntp_server1;
 }
 
-String shRelayControl::getNtpServer2()
+String shRelayControl::getNtpServer2() const
 {
   return ntp_server2;
 }
 
-String shRelayControl::getNtpServer3()
+String shRelayControl::getNtpServer3() const
 {
   return ntp_server3;
 }
@@ -943,7 +953,7 @@ bool shRelayControl::delTaskInList(uint8_t _idx)
   return del_task_in_list(_idx);
 }
 
-uint8_t shRelayControl::getTaskCount(bool is_active)
+uint8_t shRelayControl::getTaskCount(bool is_active) const
 {
   return get_task_count(is_active);
 }
@@ -958,12 +968,12 @@ bool shRelayControl::setTaskData(uint8_t _idx, shSchedulerData &_task)
   return set_task_data(_idx, _task);
 }
 
-uint8_t shRelayControl::getButtonState(uint8_t _idx)
+uint8_t shRelayControl::getButtonState(uint8_t _idx) const
 {
   return get_button_state(_idx, mtRelay);
 }
 
-bool shRelayControl::isButtonClosed(uint8_t _idx)
+bool shRelayControl::isButtonClosed(uint8_t _idx) const
 {
   return is_button_closed(_idx, mtRelay);
 }
@@ -994,6 +1004,54 @@ void shRelayControl::setButtonTimeoutOfDebounce(uint8_t _idx, uint16_t new_timeo
 {
   set_timeout_of_debounce(_idx, new_timeout, mtRelay);
 }
+
+void shRelayControl::addGlobalTask(uint32_t _timeout, srGTCallback _callback, bool _state)
+{
+  if (_timeout == 0)
+  {
+    return;
+  }
+
+  gt_callback = _callback;
+  gt_timeout = _timeout;
+  gt_state = _state;
+  gt_timer = millis();
+}
+
+void shRelayControl::delGlobalTask()
+{
+  gt_callback = NULL;
+  gt_timeout = 0;
+  gt_state = false;
+}
+
+void shRelayControl::setGlobalTaskTimeout(uint32_t _timeout, bool _restart)
+{
+  if (_timeout == 0)
+  {
+    return;
+  }
+
+  gt_timeout = _timeout;
+  if (_restart)
+  {
+    gt_state = true;
+    gt_timer = millis();
+  }
+}
+
+uint32_t shRelayControl::getGlobalTaskTimeout() const { return gt_timeout; }
+
+void shRelayControl::setGlobalTaskState(bool _state)
+{
+  gt_state = _state;
+  if (gt_state)
+  {
+    gt_timer = millis();
+  }
+}
+
+bool shRelayControl::getGlobalTaskState() const { return gt_state; }
 
 // ==== shSwitchControl class ==========================
 
@@ -1042,7 +1100,7 @@ void shSwitchControl::setUdpPort(uint16_t _udp_port)
   set_udp_port(_udp_port);
 }
 
-uint16_t shSwitchControl::getUdpPort()
+uint16_t shSwitchControl::getUdpPort() const
 {
   return (get_udp_port());
 }
@@ -1054,7 +1112,7 @@ void shSwitchControl::setUdpWatchdog(uint32_t _interval)
   udpLastRxTime = millis();
 }
 
-uint32_t shSwitchControl::getUdpWatchdog()
+uint32_t shSwitchControl::getUdpWatchdog() const
 {
   return (udpWatchdogInterval);
 }
@@ -1069,14 +1127,14 @@ void shSwitchControl::setLogOnState(bool _on)
   src_serial.setLogOnOff(_on);
 }
 
-bool shSwitchControl::getLogOnState() { return (src_serial.getLogOnOff()); }
+bool shSwitchControl::getLogOnState() const { return (src_serial.getLogOnOff()); }
 
 void shSwitchControl::setErrorBuzzerState(bool _state, int8_t _pin)
 {
   bzr.setState(_state, _pin);
 }
 
-bool shSwitchControl::getErrorBuzzerState() { return (bzr.getState()); }
+bool shSwitchControl::getErrorBuzzerState() const { return (bzr.getState()); }
 
 void shSwitchControl::setBtnBeepData(uint16_t _freq, uint32_t _dur)
 {
@@ -1085,7 +1143,7 @@ void shSwitchControl::setBtnBeepData(uint16_t _freq, uint32_t _dur)
 
 void shSwitchControl::setCheckTimer(uint32_t _timer) { checkInterval = _timer; }
 
-uint32_t shSwitchControl::getCheckTimer() { return (checkInterval); }
+uint32_t shSwitchControl::getCheckTimer() const { return (checkInterval); }
 
 bool shSwitchControl::startUdpInteraction(WiFiUDP *_udp, uint16_t _udp_port)
 {
@@ -1201,6 +1259,16 @@ void shSwitchControl::tick()
     http_server->handleClient();
   }
   delay(1);
+
+  // запускаем привязанную функцию
+  if (gt_callback != NULL && gt_state && gt_timeout > 0)
+  {
+    if (millis() - gt_timer >= gt_timeout)
+    {
+      gt_timer = millis();
+      gt_callback();
+    }
+  }
 }
 
 void shSwitchControl::receiveUdpPacket(int _size)
@@ -1259,7 +1327,7 @@ void shSwitchControl::receiveUdpPacket(int _size)
     if (relay_index >= 0)
     {
       // если реле найдено в списке, сбросить его счетчик
-      switchArray[relay_index].relayFaileCounter = RELAY_FAILURE_COUNTER;
+      switchArray[relay_index].relayFaileCounter = SR_RELAY_FAILURE_COUNTER;
       if (arg_for == sr_respond_str)
       {
         String descr = get_argument(_resp, sr_descr_str);
@@ -1271,7 +1339,7 @@ void shSwitchControl::receiveUdpPacket(int _size)
         {
           dirtySwitchConfig = true;
         }
-        
+
         switchArray[relay_index].relayDescription = descr;
         switchArray[relay_index].relayAddress = remoteIP;
         switchArray[relay_index].relayType = r_type;
@@ -1303,7 +1371,7 @@ void shSwitchControl::receiveUdpPacket(int _size)
   }
 }
 
-int8_t shSwitchControl::getRelayIndexByName(const String &_name)
+int8_t shSwitchControl::getRelayIndexByName(const String &_name) const
 {
   int8_t result = -1;
   if (_name.length() > 0)
@@ -1366,7 +1434,7 @@ void shSwitchControl::setModuleDescription(const String &_descr)
   module_description = _descr;
 }
 
-String shSwitchControl::getModuleDescription()
+String shSwitchControl::getModuleDescription() const
 {
   return (module_description);
 }
@@ -1376,7 +1444,7 @@ void shSwitchControl::setModuleName(const String &_name)
   module_name = _name;
 }
 
-String shSwitchControl::getModuleName()
+String shSwitchControl::getModuleName() const
 {
   return (module_name);
 }
@@ -1388,7 +1456,7 @@ void shSwitchControl::setRelayName(int8_t index, const String &_name)
     switchArray[index].relayName = _name;
   }
 }
-String shSwitchControl::getRelayName(int8_t index)
+String shSwitchControl::getRelayName(int8_t index) const
 {
   String result = "";
   if ((index >= 0) && (index < relayCount))
@@ -1404,7 +1472,7 @@ void shSwitchControl::setFileName(const String &_name, srModuleType _mdl)
   set_config_file_name(_name, _mdl);
 }
 
-String shSwitchControl::getFileName(srModuleType _mdl)
+String shSwitchControl::getFileName(srModuleType _mdl) const
 {
   return (get_config_file_name(_mdl));
 }
@@ -1434,7 +1502,7 @@ void shSwitchControl::setTimeToModule(time_t _now)
   set_local_time(_now);
 }
 
-time_t shSwitchControl::getTimeFromModule()
+time_t shSwitchControl::getTimeFromModule() const
 {
   return get_local_time();
 }
@@ -1444,7 +1512,7 @@ void shSwitchControl::setTimeZoneOffset(time_t _tz)
   set_time_zone_offset(_tz);
 }
 
-time_t shSwitchControl::getTimeZoneOffset()
+time_t shSwitchControl::getTimeZoneOffset() const
 {
   return tz_offset / 60;
 }
@@ -1459,22 +1527,22 @@ void shSwitchControl::setNtpData(bool _enabled,
   set_ntp_data(_enabled, _tz, _ntp_srv1, _ntp_srv2, _ntp_srv3);
 }
 
-bool shSwitchControl::getNtpStatus()
+bool shSwitchControl::getNtpStatus() const
 {
   return ntp_enabled;
 }
 
-String shSwitchControl::getNtpServer1()
+String shSwitchControl::getNtpServer1() const
 {
   return ntp_server1;
 }
 
-String shSwitchControl::getNtpServer2()
+String shSwitchControl::getNtpServer2() const
 {
   return ntp_server2;
 }
 
-String shSwitchControl::getNtpServer3()
+String shSwitchControl::getNtpServer3() const
 {
   return ntp_server3;
 }
@@ -1507,7 +1575,7 @@ bool shSwitchControl::delTaskInList(uint8_t _idx)
   return del_task_in_list(_idx);
 }
 
-uint8_t shSwitchControl::getTaskCount(bool is_active)
+uint8_t shSwitchControl::getTaskCount(bool is_active) const
 {
   return get_task_count(is_active);
 }
@@ -1522,12 +1590,12 @@ bool shSwitchControl::setTaskData(uint8_t _idx, shSchedulerData &_task)
   return set_task_data(_idx, _task);
 }
 
-uint8_t shSwitchControl::getButtonState(uint8_t _idx)
+uint8_t shSwitchControl::getButtonState(uint8_t _idx) const
 {
   return get_button_state(_idx, mtSwitch);
 }
 
-bool shSwitchControl::isButtonClosed(uint8_t _idx)
+bool shSwitchControl::isButtonClosed(uint8_t _idx) const
 {
   return is_button_closed(_idx, mtSwitch);
 }
@@ -1558,6 +1626,54 @@ void shSwitchControl::setButtonTimeoutOfDebounce(uint8_t _idx, uint16_t new_time
 {
   set_timeout_of_debounce(_idx, new_timeout, mtSwitch);
 }
+
+void shSwitchControl::addGlobalTask(uint32_t _timeout, srGTCallback _callback, bool _state)
+{
+  if (_timeout == 0)
+  {
+    return;
+  }
+
+  gt_callback = _callback;
+  gt_timeout = _timeout;
+  gt_state = _state;
+  gt_timer = millis();
+}
+
+void shSwitchControl::delGlobalTask()
+{
+  gt_callback = NULL;
+  gt_timeout = 0;
+  gt_state = false;
+}
+
+void shSwitchControl::setGlobalTaskTimeout(uint32_t _timeout, bool _restart)
+{
+  if (_timeout == 0)
+  {
+    return;
+  }
+
+  gt_timeout = _timeout;
+  if (_restart)
+  {
+    gt_state = true;
+    gt_timer = millis();
+  }
+}
+
+uint32_t shSwitchControl::getGlobalTaskTimeout() const { return gt_timeout; }
+
+void shSwitchControl::setGlobalTaskState(bool _state)
+{
+  gt_state = _state;
+  if (gt_state)
+  {
+    gt_timer = millis();
+  }
+}
+
+bool shSwitchControl::getGlobalTaskState() const { return gt_state; }
 
 // ===================================================
 
@@ -1677,7 +1793,7 @@ static String get_argument(const String &_res, const String &_arg)
 // обслуживает watchdog udp-приемника. вызывается из tick() каждого модуля:
 // - если пакет принят - сбрасывает таймер
 // - если udpWatchdogInterval > 0 и пакетов не было дольше интервала -
-//   пересоздает сокет (лечит зависание от нулевого датаграмма)
+//   пересоздает сокет (лечит зависание от нулевого пакета)
 static void handle_udp_watchdog(bool received)
 {
   uint32_t now = millis();
@@ -1694,7 +1810,7 @@ static void handle_udp_watchdog(bool received)
   {
     return;
   }
-  if (now - udpWatchdogRetryTime < UDP_WATCHDOG_RETRY_PAUSE)
+  if (now - udpWatchdogRetryTime < SR_UDP_WATCHDOG_RETRY_PAUSE)
   {
     return;
   }
@@ -3511,7 +3627,7 @@ void shBuzzer::setState(bool _state, int8_t _pin)
   buzzer_state = (buzzer_pin >= 0) ? _state : false;
 }
 
-bool shBuzzer::getState()
+bool shBuzzer::getState() const
 {
   return (buzzer_state);
 }

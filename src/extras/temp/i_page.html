@@ -184,6 +184,10 @@
         flex-shrink: 0;
       }
 
+      .button-virt {
+        color: var(--accent);
+      }
+
       .button:hover:not(:disabled) {
         border-color: var(--accent);
         background: var(--selected);
@@ -260,12 +264,17 @@
         display: inline-flex;
         align-items: center;
         justify-content: center;
+        margin-top: 16px;
         height: 40px;
         border: 1px solid var(--border);
         border-radius: 8px;
         background: var(--panel);
-        color: var(--text);
-        font: 15px/1 "Segoe UI", Roboto, Arial, sans-serif;
+        color: var(--accent);
+        font:
+          15px/1 "Segoe UI",
+          Roboto,
+          Arial,
+          sans-serif;
         font-weight: 700;
         cursor: pointer;
         transition:
@@ -296,9 +305,22 @@
 
       <div class="switch-list" id="switch-list"></div>
 
-      <div class="all-panel" id="all-panel" style="display:none">
+      <div
+        class="all-panel"
+        id="all-panel"
+        style="
+          display: none;
+          border-top: 1px solid var(--border);
+          margin-top: 20px;
+        "
+      >
         <button type="button" class="all-btn" id="all_on">Включить все</button>
-        <button type="button" class="all-btn" id="all_off">
+        <button
+          type="button"
+          class="all-btn"
+          style="color: var(--danger)"
+          id="all_off"
+        >
           Выключить все
         </button>
       </div>
@@ -398,12 +420,15 @@
                 const inp = document.createElement("button");
                 inp.type = "button";
                 inp.id = i.toString();
-                inp.className = "button";
                 // номер виртуального реле обрамляется фигурными скобками
-                inp.textContent =
-                  doc.relays[i].r_type == "virtual"
-                    ? "{" + (i + 1).toString() + "}"
-                    : (i + 1).toString();
+                if (doc.relays[i].r_type == "virtual") {
+                  inp.className = "button button-virt";
+                  inp.textContent = "{" + (i + 1).toString() + "}";
+                } else {
+                  inp.className = "button";
+                  inp.textContent = (i + 1).toString();
+                }
+                d1.append(inp);
 
                 const link = document.createElement("a");
                 link.className = "but_link";
@@ -421,7 +446,6 @@
                   });
                   link.href = "http://" + doc.relays[i].addr;
                 }
-                d1.append(inp);
                 d1.append(link);
               }
               row.append(d1);

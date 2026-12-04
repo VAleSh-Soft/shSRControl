@@ -3,7 +3,7 @@
 
 // ---- srButton private -----------------------
 
-bool srButton::getFlag(uint8_t _bit)
+bool srButton::getFlag(uint8_t _bit) const
 {
   bool result = (_bit < 8) ? (((_flags) >> (_bit)) & 0x01) : false;
   return (result);
@@ -17,7 +17,7 @@ void srButton::setFlag(uint8_t _bit, bool x)
   }
 }
 
-bool srButton::getContactsState()
+bool srButton::getContactsState() const
 {
   bool val = digitalRead(_PIN);
   if (getFlag(INPUTTYPE_BIT) == PULL_UP)
@@ -178,9 +178,9 @@ uint8_t srButton::getButtonState()
   return (_btn_state);
 }
 
-uint8_t srButton::getLastState() { return (_btn_state); }
+uint8_t srButton::getLastState() const { return (_btn_state); }
 
-bool srButton::isButtonClosed() { return (getFlag(FLAG_BIT)); }
+bool srButton::isButtonClosed() const { return (getFlag(FLAG_BIT)); }
 
 bool srButton::isSecondButtonPressed(srButton *_but, uint8_t btn_state)
 {

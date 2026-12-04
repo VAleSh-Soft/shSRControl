@@ -13,6 +13,7 @@ shSwitchControl	KEYWORD1
 shTaskRepeat	KEYWORD1
 shSchedulerData	KEYWORD1
 srRelayCallback	KEYWORD1
+srGTCallback	KEYWORD1
 
 #######################################
 # Methods and Functions (KEYWORD2) 
@@ -78,7 +79,12 @@ resetButtonState	KEYWORD2
 setButtonLongClickMode	KEYWORD2
 setButtonTimeoutOfLongClick	KEYWORD2
 setButtonTimeoutOfDebounce	KEYWORD2
-
+addGlobalTask	KEYWORD2
+delGlobalTask	KEYWORD2
+setGlobalTaskTimeout	KEYWORD2
+getGlobalTaskTimeout	KEYWORD2
+setGlobalTaskState	KEYWORD2
+getGlobalTaskState	KEYWORD2
 #######################################
 # Constants (LITERAL1)
 #######################################
