@@ -218,6 +218,15 @@
         background: var(--selected);
       }
 
+      .but_link_disabled {
+        color: var(--panel);
+        cursor: default;
+      }
+
+      .but_link_disabled:hover {
+        background: var(--panel);
+      }
+
       .switch {
         display: flex;
         align-items: center;
@@ -420,32 +429,41 @@
                 const inp = document.createElement("button");
                 inp.type = "button";
                 inp.id = i.toString();
-                // номер виртуального реле обрамляется фигурными скобками
-                if (doc.relays[i].r_type == "virtual") {
-                  inp.className = "button button-virt";
-                  inp.textContent = "{" + (i + 1).toString() + "}";
-                } else {
+                if (doc.relays[i].r_type === "relay") {
                   inp.className = "button";
                   inp.textContent = (i + 1).toString();
+                } else {
+                  // номер виртуального реле обрамляется фигурными скобками
+                  inp.className = "button button-virt";
+                  inp.textContent = "{" + (i + 1).toString() + "}";
                 }
-                d1.append(inp);
 
                 const link = document.createElement("a");
                 link.className = "but_link";
                 link.textContent = ">>>";
-                link.title = "Перейти на страницу модуля реле";
-                link.target = "_blank";
-                link.href = "#";
+                if (
+                  doc.relays[i].r_type !== "v_but" &&
+                  doc.relays[i].name !== ""
+                ) {
+                  link.title = "Перейти на страницу модуля реле";
+                  link.target = "_blank";
+                  link.href = "#";
+                } else {
+                  link.className = "but_link but_link_disabled";
+                  link.removeAttribute("href");
+                }
 
                 if (doc.relays[i].name == "") {
                   inp.disabled = true;
-                  link.style.display = "none";
                 } else {
                   inp.addEventListener("click", (event) => {
                     switchRelay(event.target.id);
                   });
-                  link.href = "http://" + doc.relays[i].addr;
+                  if (doc.relays[i].r_type !== "v_but") {
+                    link.href = "http://" + doc.relays[i].addr;
+                  }
                 }
+                d1.append(inp);
                 d1.append(link);
               }
               row.append(d1);
@@ -455,7 +473,7 @@
             // (настроенных) реле не меньше двух: для одного смысла в них нет,
             // а виртуальные на них не реагируют
             const realCount = doc.relays.filter(
-              (r) => r.name != "" && r.r_type != "virtual",
+              (r) => r.name != "" && r.r_type === "relay",
             ).length;
             if (realCount >= 2) {
               document.getElementById("all-panel").style.display = "";

@@ -981,10 +981,14 @@
 
       // значения поля r_type из r_list, совпадают с константами прошивки
       const RELAY_TYPE = "relay",
-        VIRTUAL_TYPE = "virtual";
+        VIRTUAL_TYPE = "virtual",
+        VIRTUAL_BTN = "v_but";
 
       function isVirtualRelay(index) {
-        return relayTypes[Number(index)] === VIRTUAL_TYPE;
+        return (
+          relayTypes[Number(index)] === VIRTUAL_TYPE ||
+          relayTypes[Number(index)] === VIRTUAL_BTN
+        );
       }
 
       function relayName(index) {
@@ -1091,7 +1095,9 @@
       function taskText(task) {
         const action = isVirtualRelay(task.rel)
           ? "виртуальное реле"
-          : (task.act ? "включить" : "выключить");
+          : task.act
+            ? "включить"
+            : "выключить";
         return (
           timeToText(task.time) +
           " · " +

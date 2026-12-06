@@ -32,6 +32,7 @@ getUdpPort	KEYWORD2
 setUdpWatchdog	KEYWORD2
 getUdpWatchdog	KEYWORD2
 addRelay	KEYWORD2
+addVirtualButton	KEYWORD2
 startUdpInteraction	KEYWORD2
 attachWebInterface	KEYWORD2
 tick	KEYWORD2

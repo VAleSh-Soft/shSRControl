@@ -24,7 +24,7 @@ typedef WebServer shWebServer;
 typedef ESP8266WebServer shWebServer;
 #endif
 typedef void (*srRelayCallback)(void); // тип - указатель для Callback-функции виртуального реле
-typedef void (*srGTCallback)(void); // тип - указатель для Callback-функции глобальной задачи
+typedef void (*srGTCallback)(void);    // тип - указатель для Callback-функции глобальной задачи
 
 // ==== настройки ====================================
 
@@ -102,12 +102,12 @@ enum srModuleType : uint8_t
 // описание свойств реле
 struct shRelayData
 {
-  String relayName;           // имя реле
-  int8_t relayPin;            // пин, к которому подключено реле
-  uint8_t relayControlLevel;  // управляющий уровень реле (LOW или HIGH)
-  bool relayLastState;        // последнее состояние реле
-  String relayDescription;    // описание реле
-  srButton *relayButton;      // указатель на локальную кнопку, привязанную к реле
+  String relayName;              // имя реле
+  int8_t relayPin;               // пин, к которому подключено реле
+  uint8_t relayControlLevel;     // управляющий уровень реле (LOW или HIGH)
+  bool relayLastState;           // последнее состояние реле
+  String relayDescription;       // описание реле
+  srButton *relayButton;         // указатель на локальную кнопку, привязанную к реле
   srRelayCallback relayCallback; // указатель на Callback-функцию, которая будет вызываться вместо переключения реле
 
   shRelayData()
@@ -155,12 +155,13 @@ struct shRelayData
 // описание свойств выключателя
 struct shSwitchData
 {
-  String relayName;          // имя ассоциированного с кнопкой удаленного реле
-  uint8_t relayFaileCounter; // количество доступных попыток отправки команды для удаленного реле
-  IPAddress relayAddress;    // IP адрес удаленного реле
-  String relayDescription;   // описание удаленного реле
-  srButton *relayButton;     // указатель на локальную кнопку, привязанную к реле
-  String relayType;          // тип удаленного реле - реальное или виртуальное
+  String relayName;              // имя ассоциированного с кнопкой удаленного реле
+  uint8_t relayFaileCounter;     // количество доступных попыток отправки команды для удаленного реле
+  IPAddress relayAddress;        // IP адрес удаленного реле
+  String relayDescription;       // описание удаленного реле
+  srButton *relayButton;         // указатель на локальную кнопку, привязанную к реле
+  String relayType;              // тип удаленного реле - реальное или виртуальное
+  srRelayCallback relayCallback; // указатель на Callback-функцию, которая будет вызываться вместо отправки команды удаленному реле
 
   shSwitchData()
       : relayName(""),
@@ -168,7 +169,8 @@ struct shSwitchData
         relayFaileCounter(SR_RELAY_FAILURE_COUNTER),
         relayAddress(IPAddress(0ul)),
         relayButton(NULL),
-        relayType("relay") {}
+        relayType("relay"),
+        relayCallback(NULL) {}
 
   shSwitchData(const String &relay_name,
                int8_t relay_button_pin = -1)
@@ -179,7 +181,22 @@ struct shSwitchData
         relayButton((relay_button_pin < 0)
                         ? NULL
                         : new (std::nothrow) srButton(relay_button_pin)),
-        relayType("relay") {}
+        relayType("relay"),
+        relayCallback(NULL) {}
+
+  shSwitchData(const String &relay_name,
+               srRelayCallback relay_callback,
+               int8_t relay_button_pin = -1,
+               const String &relay_descripton = "")
+      : relayName(relay_name),
+        relayDescription(relay_descripton),
+        relayFaileCounter(SR_RELAY_FAILURE_COUNTER),
+        relayAddress(IPAddress(0ul)),
+        relayButton((relay_button_pin < 0)
+                        ? NULL
+                        : new (std::nothrow) srButton(relay_button_pin)),
+        relayType("v_but"),
+        relayCallback(relay_callback) {}
 };
 
 // ==== shRelayControl class ===========================
@@ -757,7 +774,7 @@ public:
   /**
    * @brief установка интервала выполнения глобальной задачи
    *
-   * @param _timeout интервал выполнения задачи, милисекунд; должен быть больше 0, 
+   * @param _timeout интервал выполнения задачи, милисекунд; должен быть больше 0,
    *                 иначе метод ничего делать не станет
    * @param _restart  перезапускать или нет задачу с новым интервалом
    */
@@ -827,6 +844,22 @@ public:
    */
   bool addRelay(const String &relay_name,
                 int8_t relay_button_pin = -1);
+
+  /**
+   * @brief добавление виртуальной кнопки
+   *
+   * @param vb_name имя виртуальной кнопки
+   * @param vb_callback функция обратного вызова при нажатии виртуальной кнопки
+   * @param button_pin пин для подключения локальной кнопки для управления виртуальной
+   *                         кнопкой или -1, если локальной кнопки нет
+   * @param vb_description описание виртуальной кнопки
+   *
+   * @return true если данные добавлены успешно, иначе false
+   */
+  bool addVirtualButton(const String &vb_name,
+                        srRelayCallback vb_callback,
+                        int8_t button_pin = -1,
+                        const String &vb_description = "");
 
   /**
    * @brief установка порта для отправки/приема udp-пакетов
@@ -1313,7 +1346,7 @@ public:
   /**
    * @brief установка интервала выполнения глобальной задачи
    *
-   * @param _timeout интервал выполнения задачи, милисекунд; должен быть больше 0, 
+   * @param _timeout интервал выполнения задачи, милисекунд; должен быть больше 0,
    *                 иначе метод ничего делать не станет
    * @param _restart  перезапускать или нет задачу с новым интервалом
    */

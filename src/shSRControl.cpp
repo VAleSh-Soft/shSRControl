@@ -70,6 +70,7 @@ static const String sr_off_str = "off";
 static const String sr_run_str = "run callback";
 static const String sr_relay_str = "relay";
 static const String sr_virtual_str = "virtual";
+static const String sr_virt_button_str = "v_but";
 static const String sr_switch_str = "switch";
 static const String sr_set_on_str = "set_on";
 static const String sr_set_off_str = "set_off";
@@ -199,6 +200,7 @@ static void switch_remote_relay(int8_t index);
 static void set_remote_relay_state(int8_t index, bool state);
 static void set_all_remote_relay_state(bool state);
 static void send_command_for_relay(int8_t index, const String &command);
+static void run_virtual_button(int8_t index);
 
 static void find_remote_relays();
 
@@ -1095,6 +1097,32 @@ bool shSwitchControl::addRelay(const String &relay_name,
   return (result);
 }
 
+bool shSwitchControl::addVirtualButton(const String &vb_name,
+                                       srRelayCallback vb_callback,
+                                       int8_t button_pin,
+                                       const String &vb_description)
+{
+  bool result = false;
+  if (relayCount > 0 && switchArray != NULL)
+  {
+    for (uint8_t i = 0; i < relayCount; i++)
+    {
+      if (switchArray[i].relayName == "" &&
+          switchArray[i].relayCallback == NULL)
+      {
+        switchArray[i] = shSwitchData(vb_name,
+                                      vb_callback,
+                                      button_pin,
+                                      vb_description);
+
+        result = true;
+        break;
+      }
+    }
+  }
+  return (result);
+}
+
 void shSwitchControl::setUdpPort(uint16_t _udp_port)
 {
   set_udp_port(_udp_port);
@@ -1209,7 +1237,14 @@ void shSwitchControl::tick()
           switchArray[i].relayButton->getButtonState() == BTN_DOWN)
       {
         bzr.btnBeep(); // одиночный пик на каждое нажатие любой кнопки
-        switch_remote_relay(i);
+        if (switchArray[i].relayType != sr_virt_button_str)
+        {
+          switch_remote_relay(i);
+        }
+        else
+        {
+          run_virtual_button(i);
+        }
       }
     }
   }
@@ -1326,34 +1361,38 @@ void shSwitchControl::receiveUdpPacket(int _size)
     int8_t relay_index = getRelayIndexByName(arg_name);
     if (relay_index >= 0)
     {
-      // если реле найдено в списке, сбросить его счетчик
-      switchArray[relay_index].relayFaileCounter = SR_RELAY_FAILURE_COUNTER;
-      if (arg_for == sr_respond_str)
+      // если реле найдено в списке и это не виртуальная кнопка
+      if (switchArray[relay_index].relayType != sr_virt_button_str)
       {
-        String descr = get_argument(_resp, sr_descr_str);
-
-        // если изменилось описание, адрес или тип любого реле, поднимаем флаг сохранения конфига
-        if ((switchArray[relay_index].relayDescription != descr) ||
-            (switchArray[relay_index].relayAddress != remoteIP) ||
-            (switchArray[relay_index].relayType != r_type))
+        // сбросить счетчик реле
+        switchArray[relay_index].relayFaileCounter = SR_RELAY_FAILURE_COUNTER;
+        if (arg_for == sr_respond_str)
         {
-          dirtySwitchConfig = true;
-        }
+          String descr = get_argument(_resp, sr_descr_str);
 
-        switchArray[relay_index].relayDescription = descr;
-        switchArray[relay_index].relayAddress = remoteIP;
-        switchArray[relay_index].relayType = r_type;
-        SRC_PRINT(switchArray[relay_index].relayName);
-        SRC_PRINT(F(" found, IP address: "));
-        SRC_PRINTLN(switchArray[relay_index].relayAddress);
-      }
-      else if (arg_for == sr_switch_str ||
-               arg_for == sr_set_on_str ||
-               arg_for == sr_set_off_str)
-      {
-        SRC_PRINT(switchArray[relay_index].relayName);
-        SRC_PRINT(F(" response - "));
-        SRC_PRINTLN(get_argument(_resp, sr_response_str));
+          // если изменилось описание, адрес или тип любого реле, поднимаем флаг сохранения конфига
+          if ((switchArray[relay_index].relayDescription != descr) ||
+              (switchArray[relay_index].relayAddress != remoteIP) ||
+              (switchArray[relay_index].relayType != r_type))
+          {
+            dirtySwitchConfig = true;
+          }
+
+          switchArray[relay_index].relayDescription = descr;
+          switchArray[relay_index].relayAddress = remoteIP;
+          switchArray[relay_index].relayType = r_type;
+          SRC_PRINT(switchArray[relay_index].relayName);
+          SRC_PRINT(F(" found, IP address: "));
+          SRC_PRINTLN(switchArray[relay_index].relayAddress);
+        }
+        else if (arg_for == sr_switch_str ||
+                 arg_for == sr_set_on_str ||
+                 arg_for == sr_set_off_str)
+        {
+          SRC_PRINT(switchArray[relay_index].relayName);
+          SRC_PRINT(F(" response - "));
+          SRC_PRINTLN(get_argument(_resp, sr_response_str));
+        }
       }
     }
     else
@@ -1391,12 +1430,23 @@ int8_t shSwitchControl::getRelayIndexByName(const String &_name) const
 
 void shSwitchControl::switchRelay(int8_t index)
 {
-  switch_remote_relay(index);
+  if ((index >= 0) &&
+      (index < relayCount))
+  {
+    if (switchArray[index].relayType == sr_virt_button_str)
+    {
+      run_virtual_button(index);
+    }
+    else
+    {
+      switch_remote_relay(index);
+    }
+  }
 }
 
 void shSwitchControl::switchRelay(const String &_name)
 {
-  switch_remote_relay(getRelayIndexByName(_name));
+  switchRelay(getRelayIndexByName(_name));
 }
 
 void shSwitchControl::setRelayState(int8_t index, bool state)
@@ -1976,9 +2026,10 @@ static void send_command_for_relay(int8_t index, const String &command)
   {
     if ((index >= 0) &&
         (index < relayCount) &&
-        (switchArray[index].relayName != emptyString))
+        (switchArray[index].relayName != emptyString) &&
+        (switchArray[index].relayType != sr_virt_button_str))
     {
-      // команда отправляется только при условии, что счетчик отказов этого реле больше нуля
+      // команда отправляется только при условии, что это не виртуальная кнопка, счетчик отказов этого реле больше нуля
       // и IP этого реле задано
       if (switchArray[index].relayFaileCounter > 0 &&
           switchArray[index].relayAddress != IPAddress(0ul))
@@ -2011,6 +2062,27 @@ static void send_command_for_relay(int8_t index, const String &command)
   {
     bzr.startBuzzer(3);
     SRC_PRINTLN(F("Failed to send command to remote relay, connection lost"));
+  }
+}
+
+static void run_virtual_button(int8_t index)
+{
+  if ((index >= 0) &&
+      (index < relayCount) &&
+      (switchArray[index].relayType == sr_virt_button_str))
+  {
+    if (switchArray[index].relayCallback != NULL)
+    {
+      SRC_PRINT(F("Virtual button "));
+      SRC_PRINT(switchArray[index].relayName);
+      SRC_PRINT(F(" - "));
+      SRC_PRINTLN(sr_run_str);
+      switchArray[index].relayCallback();
+    }
+    else
+    {
+      SRC_PRINTLN(F("The callback for the virtual button has not been added"));
+    }
   }
 }
 
@@ -2170,6 +2242,10 @@ static void checkTasksList(srModuleType _mdl)
               else if (switchArray[tasksArray[i].relay_index].relayType == sr_relay_str)
               {
                 set_remote_relay_state(tasksArray[i].relay_index, tasksArray[i].action_for_relay);
+              }
+              else if (switchArray[tasksArray[i].relay_index].relayType == sr_virt_button_str)
+              {
+                run_virtual_button(tasksArray[i].relay_index);
               }
               break;
             default:
@@ -2641,10 +2717,8 @@ static void get_relay_data_json(JsonObject &rel,
 }
 
 // дополняет JSON конфигурации выключателя адресами удаленных реле:
-// фронтенд эти адреса не передает, а без них сохраненный конфиг теряет
+// раузер эти адреса не передает, а без них сохраненный конфиг теряет
 // единственный источник адресов для прямой отправки команд.
-// выполняется инъекция в уже созданный doc, а не повторная аллокация
-// CONFIG_SIZE - на esp-01 такой пик недопустим
 static void inject_relay_addresses(DynamicJsonDocument &doc)
 {
   if (switchArray == NULL)
@@ -2662,6 +2736,7 @@ static void inject_relay_addresses(DynamicJsonDocument &doc)
   for (int8_t i = 0; i < count; i++)
   {
     relays[i][sr_ip_addr_str] = switchArray[i].relayAddress.toString();
+    relays[i][sr_relay_type_str] = switchArray[i].relayType;
   }
 }
 
@@ -3040,10 +3115,11 @@ static void handleSetConfig()
       }
 
       load_setting(mtSwitch, doc);
-      // фронтенд не передает addr, дополняем браузерный JSON адресами из
-      // памяти: только так addr доживает до файла. Инъекция в уже
-      // существующий doc, а не повторное его создание, - на esp-01 вторая
-      // аллокация CONFIG_SIZE в пике недопустима
+      // браузер не передает addr, поэтому дополняем полученный JSON адресами
+      // удаленных реле из памяти, чтобы не выделять дополнительно память для
+      // doc еще и в save_config_file() для той же esp-01 это непозволительная
+      // роскошь; возможно, это поможет избежать краха МК во время сохранения
+      // настроек в Web-интерфейсе, которые иногда имели место быть
       inject_relay_addresses(doc);
       save_config_file(mtSwitch, doc);
       find_remote_relays();
@@ -3161,12 +3237,22 @@ static void handleRemoteRelaySwitch()
     {
       if (comm == sr_switch_str)
       {
-        switch_remote_relay(index);
+        if (switchArray[index].relayType == sr_virt_button_str)
+        {
+          run_virtual_button(index);
+        }
+        else
+        {
+          switch_remote_relay(index);
+        }
         http_server->send(200, FPSTR(TEXT_HTML), sr_ok_str);
       }
       else if (comm == sr_set_on_str || comm == sr_set_off_str)
       {
-        set_remote_relay_state(index, (comm == sr_set_on_str));
+        if (switchArray[index].relayType != sr_virt_button_str)
+        {
+          set_remote_relay_state(index, (comm == sr_set_on_str));
+        }
         http_server->send(200, FPSTR(TEXT_HTML), sr_ok_str);
       }
       else
@@ -3184,7 +3270,11 @@ static void handleRemoteRelaySwitch()
         SRC_PRINTLN(comm);
         for (int8_t i = 0; i < relayCount; i++)
         {
-          set_remote_relay_state(i, (comm == sr_set_on_str));
+          if (switchArray[i].relayType != sr_virtual_str &&
+              switchArray[i].relayType != sr_virt_button_str)
+          {
+            set_remote_relay_state(i, (comm == sr_set_on_str));
+          }
         }
         http_server->send(200, FPSTR(TEXT_HTML), sr_ok_str);
       }
@@ -3278,8 +3368,15 @@ static bool load_setting(srModuleType _mdl, DynamicJsonDocument &doc)
       {
         doc[sr_relays_str][i][sr_descr_str] = "";
       }
-      getStringValue(switchArray[i].relayType,
-                     doc[sr_relays_str][i][sr_relay_type_str].as<String>());
+      if (switchArray[i].relayCallback != NULL)
+      {
+        switchArray[i].relayType = sr_virt_button_str;
+      }
+      else
+      {
+        getStringValue(switchArray[i].relayType,
+                       doc[sr_relays_str][i][sr_relay_type_str].as<String>());
+      }
       getStringValue(switchArray[i].relayDescription,
                      doc[sr_relays_str][i][sr_descr_str].as<String>());
       String ip_str;

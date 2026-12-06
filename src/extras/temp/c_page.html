@@ -440,7 +440,8 @@
               // тип уже сохраненного реле: он нужен при сохранении, даже если
               // такое реле сейчас недоступна в сети
               if (dest != "relay" && doc.relays[i].name != "") {
-                relayTypes[doc.relays[i].name] = doc.relays[i].r_type || "relay";
+                relayTypes[doc.relays[i].name] =
+                  doc.relays[i].r_type || "relay";
               }
               const lab = document.createElement("label");
               lab.innerHTML =
@@ -453,7 +454,9 @@
               inp1.maxLength = "16";
               inp1.className = "relay";
               inp1.placeholder = "Идентификатор реле";
-              inp1.setAttribute("list", "remote_relays");
+              if (doc.relays[i].r_type !== "v_but") {
+                inp1.setAttribute("list", "remote_relays");
+              }
               inp1.addEventListener("input", checkString);
               inp1.value = doc.relays[i].name;
               d.append(inp1);
@@ -462,7 +465,7 @@
               inp2.maxLength = "64";
               inp2.className = "descr";
               inp2.placeholder = "Описание реле";
-              if (dest == "switch") {
+              if (dest == "switch" && doc.relays[i].r_type !== "v_but") {
                 inp2.disabled = true;
               }
               inp2.addEventListener("input", (event) => btnSaveEnabled());
@@ -470,7 +473,7 @@
               d.append(inp2);
             }
           }
-          if(dest === "switch") getRelayList();
+          if (dest === "switch") getRelayList();
         };
         request.send();
       }

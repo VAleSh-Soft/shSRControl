@@ -1,5 +1,5 @@
 /**
- * @file relay_control.ino
+ * @file virtual_relay.ino
  * @author Vladimir Shatalov (valesh-soft@yandex.ru)
  *
  * @brief Пример создания модуля WiFi-реле (розетка, люстра и т.д.) на esp8266;
