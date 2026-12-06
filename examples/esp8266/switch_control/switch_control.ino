@@ -32,7 +32,7 @@
 const char *const ssid = "**********"; // имя (SSID) вашей Wi-Fi сети
 const char *const pass = "**********"; // пароль для подключения к вашей Wi-Fi сети
 
-const uint16_t localPort = 54321;  // локальный порт для прослушивания udp-пакетов
+const uint16_t LOCAL_PORT = 54321;  // локальный порт для прослушивания udp-пакетов
 const uint32_t checkTimer = 60000; // интервал проверки доступности реле - 60 сек
 
 ESP8266WebServer HTTP(80);
@@ -42,7 +42,7 @@ WiFiUDP udp;
 #include <LittleFS.h>
 #endif
 
-const int8_t ledPin = LED_BUILTIN;
+const int8_t LED_PIN = LED_BUILTIN;
 const int8_t buzzerPin = 15;
 
 shSwitchControl switch_control;
@@ -60,7 +60,7 @@ void setup()
   // следующие две настройки могут быть заменены сохраненными в файле
   // конфигурации, поэтому устанавливаются здесь - на случай, если это
   // первый запуск, и файла конфигурации еще нету
-  switch_control.setUdpPort(localPort);
+  switch_control.setUdpPort(LOCAL_PORT);
   switch_control.setCheckTimer(checkTimer);
 
   // заполняем данные удаленных реле, две локальные кнопки
@@ -80,18 +80,18 @@ void setup()
   switch_control.setErrorBuzzerState(true, buzzerPin);
 
   // устанавливаем WiFi-соединение
-  pinMode(ledPin, OUTPUT);
+  pinMode(LED_PIN, OUTPUT);
   Serial.print(F("Connecting to "));
   Serial.println(ssid);
   WiFi.begin(ssid, pass);
 
   while (WiFi.status() != WL_CONNECTED)
   {
-    digitalWrite(ledPin, !digitalRead(ledPin));
+    digitalWrite(LED_PIN, !digitalRead(LED_PIN));
     delay(100);
     Serial.print('.');
   }
-  digitalWrite(ledPin, HIGH);
+  digitalWrite(LED_PIN, HIGH);
   Serial.println();
 
   Serial.println(F("WiFi connected"));

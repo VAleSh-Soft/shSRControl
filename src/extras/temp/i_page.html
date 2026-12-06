@@ -453,7 +453,10 @@
                   link.removeAttribute("href");
                 }
 
-                if (doc.relays[i].name == "") {
+                if (
+                  doc.relays[i].name == "" &&
+                  doc.relays[i].r_type !== "v_but"
+                ) {
                   inp.disabled = true;
                 } else {
                   inp.addEventListener("click", (event) => {

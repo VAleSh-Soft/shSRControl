@@ -4,8 +4,10 @@
  *
  * @brief Пример создания модуля WiFi-реле (розетка, люстра и т.д.) на esp8266;
  *
- *        В примере используется глобальная задача, т.е. функция, которая
- *        будет вызываться автоматически через заданный интервал времени.
+ *        В примере показано применение глобальной задачи. Глобальная задача
+ *        в примере запускается и останавливается с помощью виртуального реле.
+ *        Если задача не была остановлена, она сама завершает выполнение после
+ *        после 300 срабатываний, т.е. через 5 минут.
  *
  *        Глобальная задача может использоваться как в модуле WiFi-реле, так
  *        и в модуле WiFi-выключателя.
@@ -29,7 +31,7 @@
 const char *const ssid = "**********"; // имя (SSID) вашей Wi-Fi сети
 const char *const pass = "**********"; // пароль для подключения к вашей Wi-Fi сети
 
-const uint16_t localPort = 54321; // локальный порт для прослушивания udp-пакетов
+const uint16_t LOCAL_PORT = 54321; // локальный порт для прослушивания udp-пакетов
 
 ESP8266WebServer HTTP(80);
 WiFiUDP udp;
@@ -38,24 +40,44 @@ WiFiUDP udp;
 #include <LittleFS.h>
 #endif
 
-const int8_t ledPin = LED_BUILTIN;
+const int8_t LED_PIN = LED_BUILTIN;
 
 shRelayControl relay_control;
+
+static uint16_t counter_for_global_task = 0;
 
 // глобальная задача; вы можете добавить в эту функцию все, что вам нужно
 void global_task()
 {
-  static uint16_t counter = 0;
+  counter_for_global_task++;
 
-  counter++;
-
-  Serial.println("The global task was completed " + String(counter) + " times.");
+  Serial.println("The global task was completed " + String(counter_for_global_task) + " times.");
 
   // останавливаем задачу после пяти минут (300 срабатываний)
-  if (counter >= 300)
+  if (counter_for_global_task >= 300)
   {
-    relay_control.setGlobalTaskState(false);
-    Serial.println("The global task stoped.");
+    relay_control.stopGlobalTask();
+    counter_for_global_task = 0;
+    Serial.println("The global task was stopped due to a timeout");
+  }
+}
+
+// callback-функция, которая будет вызываться при срабатывании виртуального реле:
+// с помощью переключателя в Web-интерфейсе, с помощью клика локальной кнопкой
+// или с помощью Wi-Fi-выключателя
+// в данном случае она управляет глобальной задачей
+void virtual_relay_callback()
+{
+  if (!relay_control.getGlobalTaskState())
+  {
+    Serial.println("The global task was launched from outside.");
+    relay_control.startGlobalTask();
+  }
+  else
+  {
+    Serial.println("The global task was stopped from outside.");
+    relay_control.stopGlobalTask();
+    counter_for_global_task = 0;
   }
 }
 
@@ -66,36 +88,36 @@ void setup()
 
   // работаем с одним реле
   relay_control.init(1);
-  
+
+  // добавляем виртуальное реле, локальная кнопка подключена к пину D5
+  relay_control.addRelay("relay1", virtual_relay_callback, BUTTON_1_PIN);
+  // добавляем глобальную задачу; задача будет выполняться один раз в секунду
+  relay_control.addGlobalTask(1000ul, global_task, false);
+
   // следующая настройка может быть заменена сохраненной в файле конфигурации,
   // поэтому устанавливается здесь - на случай, если это первый запуск, и файла
   // конфигурации еще нету
-  relay_control.setUdpPort(localPort);
+  relay_control.setUdpPort(LOCAL_PORT);
 
-  // добавляем локальное реле
-  relay_control.addRelay("relay1", D1, LOW, BUTTON_1_PIN);
-  // добавляем глобальную задачу; задача будет выполняться один раз в секунду
-  relay_control.addGlobalTask(1000ul, global_task);
-
-  // подключаем Web-интерфейс
+  // подключаем Web-интерфейс и загружаем настройки
   if (FILESYSTEM.begin())
   {
     relay_control.attachWebInterface(&HTTP, &FILESYSTEM);
   }
 
   // устанавливаем WiFi-подключение
-  pinMode(ledPin, OUTPUT);
+  pinMode(LED_PIN, OUTPUT);
   Serial.print(F("Connecting to "));
   Serial.println(ssid);
   WiFi.begin(ssid, pass);
 
   while (WiFi.status() != WL_CONNECTED)
   {
-    digitalWrite(ledPin, !digitalRead(ledPin));
+    digitalWrite(LED_PIN, !digitalRead(LED_PIN));
     delay(100);
     Serial.print('.');
   }
-  digitalWrite(ledPin, HIGH);
+  digitalWrite(LED_PIN, HIGH);
   Serial.println();
 
   Serial.println(F("WiFi connected"));
@@ -104,7 +126,7 @@ void setup()
   Serial.print("Subnet mask: ");
   Serial.println(WiFi.subnetMask());
 
-  // запускаем модуль для работы с UDP-пакетами 
+  // запускаем модуль для работы с UDP-пакетами
   // если вы не собираетесь использовать WiFi-выключатели и планируете
   // управлять модулем только через Web-интерфейс, то можете пропустить
   // этот шаг

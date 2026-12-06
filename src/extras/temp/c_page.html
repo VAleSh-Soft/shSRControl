@@ -454,8 +454,15 @@
               inp1.maxLength = "16";
               inp1.className = "relay";
               inp1.placeholder = "Идентификатор реле";
-              if (doc.relays[i].r_type !== "v_but") {
-                inp1.setAttribute("list", "remote_relays");
+              if (dest === "switch") {
+                if (doc.relays[i].r_type !== "v_but") {
+                  inp1.setAttribute("list", "remote_relays");
+                  inp1.placeholder = "Идентификатор удаленного реле";
+                } else {
+                  inp1.placeholder = "Идентификатор виртуальной кнопки";
+                }
+              } else if (doc.relays[i].r_type === "virtual") {
+                inp1.placeholder = "Идентификатор виртуального реле";
               }
               inp1.addEventListener("input", checkString);
               inp1.value = doc.relays[i].name;
@@ -465,8 +472,15 @@
               inp2.maxLength = "64";
               inp2.className = "descr";
               inp2.placeholder = "Описание реле";
-              if (dest == "switch" && doc.relays[i].r_type !== "v_but") {
-                inp2.disabled = true;
+              if (dest === "switch") {
+                if (doc.relays[i].r_type !== "v_but") {
+                  inp2.disabled = true;
+                  inp2.placeholder = "Описание удаленного реле";
+                } else {
+                  inp2.placeholder = "Описание виртуальной кнопки";
+                }
+              } else if (doc.relays[i].r_type === "virtual") {
+                inp2.placeholder = "Описание виртуального реле";
               }
               inp2.addEventListener("input", (event) => btnSaveEnabled());
               inp2.value = doc.relays[i].descr;

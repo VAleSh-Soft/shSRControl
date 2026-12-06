@@ -1009,7 +1009,7 @@ void shRelayControl::setButtonTimeoutOfDebounce(uint8_t _idx, uint16_t new_timeo
 
 void shRelayControl::addGlobalTask(uint32_t _timeout, srGTCallback _callback, bool _state)
 {
-  if (_timeout == 0)
+  if (_timeout == 0 || _callback == NULL)
   {
     return;
   }
@@ -1027,6 +1027,20 @@ void shRelayControl::delGlobalTask()
   gt_state = false;
 }
 
+void shRelayControl::startGlobalTask()
+{
+  if (gt_callback != NULL && gt_timeout > 0)
+  {
+    gt_state = true;
+    gt_timer = millis();
+  }
+}
+
+void shRelayControl::stopGlobalTask()
+{
+  gt_state = false;
+}
+
 void shRelayControl::setGlobalTaskTimeout(uint32_t _timeout, bool _restart)
 {
   if (_timeout == 0)
@@ -1037,8 +1051,7 @@ void shRelayControl::setGlobalTaskTimeout(uint32_t _timeout, bool _restart)
   gt_timeout = _timeout;
   if (_restart)
   {
-    gt_state = true;
-    gt_timer = millis();
+    startGlobalTask();
   }
 }
 
@@ -1046,11 +1059,7 @@ uint32_t shRelayControl::getGlobalTaskTimeout() const { return gt_timeout; }
 
 void shRelayControl::setGlobalTaskState(bool _state)
 {
-  gt_state = _state;
-  if (gt_state)
-  {
-    gt_timer = millis();
-  }
+  (_state) ? startGlobalTask() : stopGlobalTask();
 }
 
 bool shRelayControl::getGlobalTaskState() const { return gt_state; }
@@ -1679,7 +1688,7 @@ void shSwitchControl::setButtonTimeoutOfDebounce(uint8_t _idx, uint16_t new_time
 
 void shSwitchControl::addGlobalTask(uint32_t _timeout, srGTCallback _callback, bool _state)
 {
-  if (_timeout == 0)
+  if (_timeout == 0 || _callback == NULL)
   {
     return;
   }
@@ -1697,6 +1706,20 @@ void shSwitchControl::delGlobalTask()
   gt_state = false;
 }
 
+void shSwitchControl::startGlobalTask()
+{
+  if (gt_callback != NULL && gt_timeout > 0)
+  {
+    gt_state = true;
+    gt_timer = millis();
+  }
+}
+
+void shSwitchControl::stopGlobalTask()
+{
+  gt_state = false;
+}
+
 void shSwitchControl::setGlobalTaskTimeout(uint32_t _timeout, bool _restart)
 {
   if (_timeout == 0)
@@ -1707,8 +1730,7 @@ void shSwitchControl::setGlobalTaskTimeout(uint32_t _timeout, bool _restart)
   gt_timeout = _timeout;
   if (_restart)
   {
-    gt_state = true;
-    gt_timer = millis();
+    startGlobalTask();
   }
 }
 
@@ -1716,10 +1738,13 @@ uint32_t shSwitchControl::getGlobalTaskTimeout() const { return gt_timeout; }
 
 void shSwitchControl::setGlobalTaskState(bool _state)
 {
-  gt_state = _state;
-  if (gt_state)
+  if (_state)
   {
-    gt_timer = millis();
+    startGlobalTask();
+  }
+  else
+  {
+    stopGlobalTask();
   }
 }
 
@@ -2237,11 +2262,17 @@ static void checkTasksList(srModuleType _mdl)
             case mtSwitch:
               if (switchArray[tasksArray[i].relay_index].relayType == sr_virtual_str)
               {
-                switch_remote_relay(tasksArray[i].relay_index);
+                if (switchArray[tasksArray[i].relay_index].relayAddress != IPAddress(0ul))
+                {
+                  switch_remote_relay(tasksArray[i].relay_index);
+                }
               }
               else if (switchArray[tasksArray[i].relay_index].relayType == sr_relay_str)
               {
-                set_remote_relay_state(tasksArray[i].relay_index, tasksArray[i].action_for_relay);
+                if (switchArray[tasksArray[i].relay_index].relayAddress != IPAddress(0ul))
+                {
+                  set_remote_relay_state(tasksArray[i].relay_index, tasksArray[i].action_for_relay);
+                }
               }
               else if (switchArray[tasksArray[i].relay_index].relayType == sr_virt_button_str)
               {
@@ -2735,8 +2766,12 @@ static void inject_relay_addresses(DynamicJsonDocument &doc)
 
   for (int8_t i = 0; i < count; i++)
   {
-    relays[i][sr_ip_addr_str] = switchArray[i].relayAddress.toString();
-    relays[i][sr_relay_type_str] = switchArray[i].relayType;
+    if (relays[i][sr_name_str] != "")
+    {
+      // адрес и тип удаленного реле добавляем только если имя реле непустое
+      relays[i][sr_ip_addr_str] = switchArray[i].relayAddress.toString();
+      relays[i][sr_relay_type_str] = switchArray[i].relayType;
+    }
   }
 }
 

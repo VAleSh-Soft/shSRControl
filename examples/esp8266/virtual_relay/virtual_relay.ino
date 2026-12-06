@@ -26,7 +26,7 @@
 const char *const ssid = "**********"; // имя (SSID) вашей Wi-Fi сети
 const char *const pass = "**********"; // пароль для подключения к вашей Wi-Fi сети
 
-const uint16_t localPort = 54321; // локальный порт для прослушивания udp-пакетов
+const uint16_t LOCAL_PORT = 54321; // локальный порт для прослушивания udp-пакетов
 
 ESP8266WebServer HTTP(80);
 WiFiUDP udp;
@@ -35,7 +35,7 @@ WiFiUDP udp;
 #include <LittleFS.h>
 #endif
 
-const int8_t ledPin = LED_BUILTIN;
+const int8_t LED_PIN = LED_BUILTIN;
 
 shRelayControl relay_control;
 
@@ -68,7 +68,7 @@ void setup()
   // следующая настройка может быть заменена сохраненной в файле конфигурации,
   // поэтому устанавливается здесь - на случай, если это первый запуск, и файла
   // конфигурации еще нету
-  relay_control.setUdpPort(localPort);
+  relay_control.setUdpPort(LOCAL_PORT);
 
   // добавляем виртуальное реле
   relay_control.addRelay("relay1", relay_callback, BUTTON_1_PIN);
@@ -80,18 +80,18 @@ void setup()
   }
 
   // устанавливаем WiFi-подключение
-  pinMode(ledPin, OUTPUT);
+  pinMode(LED_PIN, OUTPUT);
   Serial.print(F("Connecting to "));
   Serial.println(ssid);
   WiFi.begin(ssid, pass);
 
   while (WiFi.status() != WL_CONNECTED)
   {
-    digitalWrite(ledPin, !digitalRead(ledPin));
+    digitalWrite(LED_PIN, !digitalRead(LED_PIN));
     delay(100);
     Serial.print('.');
   }
-  digitalWrite(ledPin, HIGH);
+  digitalWrite(LED_PIN, HIGH);
   Serial.println();
 
   Serial.println(F("WiFi connected"));

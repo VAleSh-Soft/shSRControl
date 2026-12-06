@@ -82,6 +82,8 @@ setButtonTimeoutOfLongClick	KEYWORD2
 setButtonTimeoutOfDebounce	KEYWORD2
 addGlobalTask	KEYWORD2
 delGlobalTask	KEYWORD2
+startGlobalTask	KEYWORD2
+stopGlobalTask	KEYWORD2
 setGlobalTaskTimeout	KEYWORD2
 getGlobalTaskTimeout	KEYWORD2
 setGlobalTaskState	KEYWORD2
