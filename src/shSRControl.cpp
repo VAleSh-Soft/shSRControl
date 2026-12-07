@@ -3011,7 +3011,7 @@ static void handleReadTimeData()
   struct timeval tv;
   gettimeofday(&tv, nullptr);
 
-  StaticJsonDocument<256> doc;
+  DynamicJsonDocument doc(256);
 
   doc[sr_unix_str] = (uint32_t)tv.tv_sec;
   doc[sr_ms_str] = (uint32_t)tv.tv_usec / 1000;
@@ -3034,7 +3034,7 @@ static void handleWriteTimeData()
 
   String json = http_server->arg(F("plain"));
 
-  StaticJsonDocument<256> doc;
+  DynamicJsonDocument doc(256);
 
   // Deserialize the JSON document
   DeserializationError error = deserializeJson(doc, json);
@@ -3118,7 +3118,7 @@ static void handleSetConfig()
 {
   if (http_server->hasArg(F("plain")) == false)
   {
-    http_server->send(400, FPSTR(TEXT_PLAIN), F("Body not received"));
+    http_server->send(400, FPSTR(TEXT_PLAIN), F("<p align='center'>The settings could not be saved. Try again...</p>"));
     SRC_PRINTLN(F("Failed to save configuration data, no data"));
     return;
   }
@@ -3159,7 +3159,7 @@ static void handleSetConfig()
       save_config_file(mtSwitch, doc);
       find_remote_relays();
     }
-    http_server->send(200, FPSTR(TEXT_HTML), F("<META http-equiv='refresh' content='1;URL=/'><p align='center'>Save settings...</p>"));
+    http_server->send(200, FPSTR(TEXT_HTML), F("<p align='center'>Save settings...</p>"));
   }
 }
 

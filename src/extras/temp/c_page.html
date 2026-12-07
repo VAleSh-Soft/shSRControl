@@ -386,6 +386,7 @@
         xhr.open("POST", "/sr_setconfig", true);
         xhr.setRequestHeader("Content-Type", "text/json");
         xhr.onreadystatechange = function () {
+          document.head.innerHTML = "<META http-equiv='refresh' content='1;URL=/'>";
           document.body.innerHTML = this.responseText;
         };
         xhr.send(JSON.stringify(f_data));

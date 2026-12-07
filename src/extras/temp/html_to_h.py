@@ -620,13 +620,13 @@ def make_raw_string(body):
     """
     Оборачивает строку в C++ raw string literal.
 
-    Если содержимое содержит ')\"' — перебирает разделители, пока не найдёт
-    безопасный.
+    Литерал завершается последовательностью )разделитель", поэтому разделитель
+    безопасен, если такой последовательности в теле нет. Проверять вхождение
+    самого разделителя нельзя: текст вида "XXX.XXX.XXX.XXX" блокирует все
+    короткие разделители, хотя закрывающей пары в нём нет.
     """
-    if ')"' not in body:
-        return 'R"(%s)"' % body
-    for d in ('HTML', 'X', 'XX', 'XXX'):
-        if d not in body:
+    for d in ('', 'HTML', 'X', 'XX', 'XXX', 'RAW', 'PAGE'):
+        if ')%s"' % d not in body:
             return 'R"%s(%s)%s"' % (d, body, d)
     raise ValueError(
         'raw string delimiter not found — body is too pathological')
