@@ -1243,7 +1243,9 @@
           return;
         }
         // обе группы сохранились — на стартовую страницу модуля
-        location.replace("/");
+        // location.replace("/");
+        document.head.innerHTML = "<META http-equiv='refresh' content='1;URL=/'>";
+        document.body.innerHTML = "<p align='center'>Save settings...</p>";
       });
 
       /*
