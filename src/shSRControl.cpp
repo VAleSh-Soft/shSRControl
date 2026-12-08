@@ -3135,6 +3135,8 @@ static void handleSetConfig()
   }
   else
   {
+    http_server->send(200, FPSTR(TEXT_HTML), F("<p align='center'>Save settings...</p>"));
+    
     if (doc[sr_for_str].as<String>() == sr_relay_str)
     {
       load_setting(mtRelay, doc);
@@ -3152,14 +3154,13 @@ static void handleSetConfig()
       load_setting(mtSwitch, doc);
       // браузер не передает addr, поэтому дополняем полученный JSON адресами
       // удаленных реле из памяти, чтобы не выделять дополнительно память для
-      // doc еще и в save_config_file() для той же esp-01 это непозволительная
+      // doc еще и в save_config_file(), для той же esp-01 это непозволительная
       // роскошь; возможно, это поможет избежать краха МК во время сохранения
       // настроек в Web-интерфейсе, которые иногда имели место быть
       inject_relay_addresses(doc);
       save_config_file(mtSwitch, doc);
       find_remote_relays();
     }
-    http_server->send(200, FPSTR(TEXT_HTML), F("<p align='center'>Save settings...</p>"));
   }
 }
 
