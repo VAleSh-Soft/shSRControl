@@ -26,59 +26,59 @@
 
 // ==== имена параметров в запросах/ответах ==========
 
-static const String sr_name_str = "name";
-static const String sr_command_str = "command";
-static const String sr_response_str = "resp";
-static const String sr_for_str = "for";
-static const String sr_descr_str = "descr";
-static const String sr_module_type_str = "m_type";
-static const String sr_relay_type_str = "r_type";
-static const String sr_relays_str = "relays";
-static const String sr_module_description_str = "module_descr";
-static const String sr_module_name_str = "module_name";
-static const String sr_udp_port_str = "udp_port";
-static const String sr_udp_en_str = "udp_en";
-static const String sr_check_interval_str = "check_int";
-static const String sr_last_state_str = "last";
-static const String sr_ip_addr_str = "addr";
-static const String sr_wificonf_str = "wificonf";
-static const String sr_tasksconf_str = "tasksconf";
-static const String sr_save_state_str = "save_state";
-static const String sr_ntp_enabled_str = "ntp_enabled";
-static const String sr_ntp_server1_str = "ntp_server1";
-static const String sr_ntp_server2_str = "ntp_server2";
-static const String sr_ntp_server3_str = "ntp_server3";
-static const String sr_unix_str = "unix";
-static const String sr_ms_str = "ms";
-static const String sr_tz_str = "tz";
-static const String sr_tmax_str = "tmax";
+static const char sr_name_str[] = "name";
+static const char sr_command_str[] = "command";
+static const char sr_response_str[] = "resp";
+static const char sr_for_str[] = "for";
+static const char sr_descr_str[] = "descr";
+static const char sr_module_type_str[] = "m_type";
+static const char sr_relay_type_str[] = "r_type";
+static const char sr_relays_str[] = "relays";
+static const char sr_module_description_str[] = "module_descr";
+static const char sr_module_name_str[] = "module_name";
+static const char sr_udp_port_str[] = "udp_port";
+static const char sr_udp_en_str[] = "udp_en";
+static const char sr_check_interval_str[] = "check_int";
+static const char sr_last_state_str[] = "last";
+static const char sr_ip_addr_str[] = "addr";
+static const char sr_wificonf_str[] = "wificonf";
+static const char sr_tasksconf_str[] = "tasksconf";
+static const char sr_save_state_str[] = "save_state";
+static const char sr_ntp_enabled_str[] = "ntp_enabled";
+static const char sr_ntp_server1_str[] = "ntp_server1";
+static const char sr_ntp_server2_str[] = "ntp_server2";
+static const char sr_ntp_server3_str[] = "ntp_server3";
+static const char sr_unix_str[] = "unix";
+static const char sr_ms_str[] = "ms";
+static const char sr_tz_str[] = "tz";
+static const char sr_tmax_str[] = "tmax";
 
-static const String sr_t_list_str = "t_list";
-static const String sr_r_list_str = "r_list";
-static const String sr_state_str = "state";
-static const String sr_time_str = "time";
-static const String sr_rel_str = "rel";
-static const String sr_act_str = "act";
-static const String sr_rep_str = "rep";
+static const char sr_t_list_str[] = "t_list";
+static const char sr_r_list_str[] = "r_list";
+static const char sr_state_str[] = "state";
+static const char sr_time_str[] = "time";
+static const char sr_rel_str[] = "rel";
+static const char sr_act_str[] = "act";
+static const char sr_rep_str[] = "rep";
 
 // ==== значения параметров в запросах/ответах =======
 
-static const String sr_ok_str = "ok";
-static const String sr_no_str = "no";
-static const String sr_on_str = "on";
-static const String sr_off_str = "off";
-static const String sr_run_str = "run callback";
-static const String sr_relay_str = "relay";
-static const String sr_virtual_str = "virtual";
-static const String sr_virt_button_str = "v_but";
-static const String sr_switch_str = "switch";
-static const String sr_set_on_str = "set_on";
-static const String sr_set_off_str = "set_off";
-static const String sr_respond_str = "respond";
-static const String sr_any_str = "any_relay";
-static const String sr_relay_module_str = "r_module";
-static const String sr_switch_module_str = "s_module";
-static const String sr_unknown_str = "unknown";
+static const char sr_ok_str[] = "ok";
+static const char sr_no_str[] = "no";
+static const char sr_on_str[] = "on";
+static const char sr_off_str[] = "off";
+static const char sr_run_str[] = "run callback";
+static const char sr_relay_str[] = "relay";
+static const char sr_virtual_str[] = "virtual";
+static const char sr_virt_button_str[] = "v_but";
+static const char sr_switch_str[] = "switch";
+static const char sr_set_on_str[] = "set_on";
+static const char sr_set_off_str[] = "set_off";
+static const char sr_respond_str[] = "respond";
+static const char sr_any_str[] = "any_relay";
+static const char sr_relay_module_str[] = "r_module";
+static const char sr_switch_module_str[] = "s_module";
+static const char sr_unknown_str[] = "unknown";
 
 /*
 строка запроса от выключателя - имя реле и команда: отозваться, если идет поиск, или выполнить команду
