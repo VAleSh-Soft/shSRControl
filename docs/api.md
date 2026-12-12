@@ -484,8 +484,7 @@ String shRelayControl::getFileName(srModuleType _mdl = mtRelay);
 
 загрузка конфигурации; при загрузке параметры будут подгружены в соответствующие поля настроек
 ```
-bool shSwitchControl::loadConfig(srModuleType _mdl = mtSwitch);
-bool shRelayControl::loadConfig(srModuleType _mdl = mtRelay);
+bool loadConfig(srModuleType _mdl);
 ```
 здесь:
 - `_mdl` - тип модуля; может иметь значения:
@@ -498,11 +497,14 @@ bool shRelayControl::loadConfig(srModuleType _mdl = mtRelay);
 
 сохранение конфигурации; при сохранении параметры будут сохранены с соответствующих им файлах
 ```
-bool shSwitchControl::saveConfig(srModuleType _mdl = mtSwitch);
-bool shRelayControl::saveConfig(srModuleType _mdl = mtRelay);
+bool saveConfig(srModuleType _mdl);
 ```
 здесь:
-- `_mdl` - тип модуля;
+- `_mdl` - тип модуля; может иметь значения:
+  - `mtSwitch` - для модуля WiFi-реле;
+  - `mtRelay` - для модуля WiFi-выключателя;
+  - `mtTasks` - для модуля планировщика задач;
+  - `mtNtp` - для модуля NTP;
 
 <hr>
 
