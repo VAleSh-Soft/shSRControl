@@ -308,25 +308,10 @@ bool getLogOnState();
 ```
 
 ***Примечание:** отключение вывода отладочной информации через `setLogOnState(false)` не отменяет генерацию кода для нее - весь код вывода остается в прошивке и только пропускается при выполнении. Если возможность вывода отладки вам не нужна совсем, используйте флаг `SH_LOG_OFF` - он полностью исключает код вывода из прошивки, экономя flash и RAM.*
-
-***Важно!!!** флаг `SH_LOG_OFF` обрабатывается при компиляции исходников библиотеки, поэтому определить его через `#define` в скетче недостаточно - такое определение действует только в файле скетча и до кода библиотеки не доходит. Флаг нужно передать компилятору для всех единиц трансляции:*
-
-- в **PlatformIO** - в `platformio.ini`:
 ```
-build_flags = -DSH_LOG_OFF
+#define SH_LOG_OFF
+#include <shSRControl.h>
 ```
-
-- в **Arduino CLI**:
-```
-arduino-cli compile --fqbn esp32:esp32:esp32 --build-property "compiler.cpp.extra_flags=-DSH_LOG_OFF"
-```
-
-- в **Arduino IDE 2.x** - через файл `platform.local.txt` в папке ядра (например, `~/.arduino15/packages/esp32/hardware/esp32/3.3.12/platform.local.txt`):
-```
-compiler.cpp.extra_flags=-DSH_LOG_OFF
-```
-
-***Примечание:** при сборке с флагом методы `setSerialObject()`, `setLogOnState()` и `getLogOnState()` остаются доступными для совместимости кода, но ничего не делают - `getLogOnState()` всегда возвращает `false`*
 
 <hr>
 
@@ -457,8 +442,7 @@ String getRelayName(int8_t index);
 
 установка имени файла конфигурации
 ```
-void shSwitchControl::setFileName(const String &_name, srModuleType _mdl = mtSwitch);
-void shRelayControl::setFileName(const String &_name, srModuleType _mdl = mtRelay);
+void setFileName(const String &_name, srModuleType _mdl);
 ```
 здесь:
 - `_name` - новое имя файла;
@@ -474,11 +458,16 @@ void shRelayControl::setFileName(const String &_name, srModuleType _mdl = mtRela
 
 получение текущего имени файла конфигурации
 ```
-String shSwitchControl::getFileName(srModuleType _mdl = mtSwitch);
-String shRelayControl::getFileName(srModuleType _mdl = mtRelay);
+String shSwitchControl::getFileName(srModuleType _mdl);
+String shRelayControl::getFileName(srModuleType _mdl);
 ```
 здесь:
-- `_mdl` - тип модуля;
+- `_mdl` - тип модуля; может иметь значения:
+  - `mtSwitch` - для модуля WiFi-реле;
+  - `mtRelay` - для модуля WiFi-выключателя;
+  - `mtTasks` - для модуля планировщика задач;
+  - `mtNtp` - для модуля NTP;
+
 
 <hr>
 

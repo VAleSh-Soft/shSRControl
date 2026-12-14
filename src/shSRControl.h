@@ -67,7 +67,7 @@ typedef void (*srGTCallback)(void);    // тип - указатель для Cal
 #define SR_RELAY_FAILURE_COUNTER 3          // счетчик попыток отправки команды удаленному реле, после
                                             // которого реле считается потерянным
 
-static const time_t SR_MIN_VALID_TIME = 1793480400; // нижняя граница времени в формате unix-time для
+inline const time_t SR_MIN_VALID_TIME = 1793480400; // нижняя граница времени в формате unix-time для
                                                     // проверки, установлено ли время модуля (нужно для
                                                     // работы планировщика задач);
                                                     // время модуля считается установленным, если оно
@@ -233,59 +233,59 @@ struct shSwitchData
 
 // ==== имена параметров в запросах/ответах ==========
 
-static const char sr_name_str[] = "name";
-static const char sr_command_str[] = "command";
-static const char sr_response_str[] = "resp";
-static const char sr_for_str[] = "for";
-static const char sr_descr_str[] = "descr";
-static const char sr_module_type_str[] = "m_type";
-static const char sr_relay_type_str[] = "r_type";
-static const char sr_relays_str[] = "relays";
-static const char sr_module_description_str[] = "module_descr";
-static const char sr_module_name_str[] = "module_name";
-static const char sr_udp_port_str[] = "udp_port";
-static const char sr_udp_en_str[] = "udp_en";
-static const char sr_check_interval_str[] = "check_int";
-static const char sr_last_state_str[] = "last";
-static const char sr_ip_addr_str[] = "addr";
-static const char sr_wificonf_str[] = "wificonf";
-static const char sr_tasksconf_str[] = "tasksconf";
-static const char sr_save_state_str[] = "save_state";
-static const char sr_ntp_enabled_str[] = "ntp_enabled";
-static const char sr_ntp_server1_str[] = "ntp_server1";
-static const char sr_ntp_server2_str[] = "ntp_server2";
-static const char sr_ntp_server3_str[] = "ntp_server3";
-static const char sr_unix_str[] = "unix";
-static const char sr_ms_str[] = "ms";
-static const char sr_tz_str[] = "tz";
-static const char sr_tmax_str[] = "tmax";
+inline const char sr_name_str[] = "name";
+inline const char sr_command_str[] = "command";
+inline const char sr_response_str[] = "resp";
+inline const char sr_for_str[] = "for";
+inline const char sr_descr_str[] = "descr";
+inline const char sr_module_type_str[] = "m_type";
+inline const char sr_relay_type_str[] = "r_type";
+inline const char sr_relays_str[] = "relays";
+inline const char sr_module_description_str[] = "module_descr";
+inline const char sr_module_name_str[] = "module_name";
+inline const char sr_udp_port_str[] = "udp_port";
+inline const char sr_udp_en_str[] = "udp_en";
+inline const char sr_check_interval_str[] = "check_int";
+inline const char sr_last_state_str[] = "last";
+inline const char sr_ip_addr_str[] = "addr";
+inline const char sr_wificonf_str[] = "wificonf";
+inline const char sr_tasksconf_str[] = "tasksconf";
+inline const char sr_save_state_str[] = "save_state";
+inline const char sr_ntp_enabled_str[] = "ntp_enabled";
+inline const char sr_ntp_server1_str[] = "ntp_server1";
+inline const char sr_ntp_server2_str[] = "ntp_server2";
+inline const char sr_ntp_server3_str[] = "ntp_server3";
+inline const char sr_unix_str[] = "unix";
+inline const char sr_ms_str[] = "ms";
+inline const char sr_tz_str[] = "tz";
+inline const char sr_tmax_str[] = "tmax";
 
-static const char sr_t_list_str[] = "t_list";
-static const char sr_r_list_str[] = "r_list";
-static const char sr_state_str[] = "state";
-static const char sr_time_str[] = "time";
-static const char sr_rel_str[] = "rel";
-static const char sr_act_str[] = "act";
-static const char sr_rep_str[] = "rep";
+inline const char sr_t_list_str[] = "t_list";
+inline const char sr_r_list_str[] = "r_list";
+inline const char sr_state_str[] = "state";
+inline const char sr_time_str[] = "time";
+inline const char sr_rel_str[] = "rel";
+inline const char sr_act_str[] = "act";
+inline const char sr_rep_str[] = "rep";
 
 // ==== значения параметров в запросах/ответах =======
 
-static const char sr_ok_str[] = "ok";
-static const char sr_no_str[] = "no";
-static const char sr_on_str[] = "on";
-static const char sr_off_str[] = "off";
-static const char sr_run_str[] = "run callback";
-static const char sr_relay_str[] = "relay";
-static const char sr_virtual_str[] = "virtual";
-static const char sr_virt_button_str[] = "v_but";
-static const char sr_switch_str[] = "switch";
-static const char sr_set_on_str[] = "set_on";
-static const char sr_set_off_str[] = "set_off";
-static const char sr_respond_str[] = "respond";
-static const char sr_any_str[] = "any_relay";
-static const char sr_relay_module_str[] = "r_module";
-static const char sr_switch_module_str[] = "s_module";
-static const char sr_unknown_str[] = "unknown";
+inline const char sr_ok_str[] = "ok";
+inline const char sr_no_str[] = "no";
+inline const char sr_on_str[] = "on";
+inline const char sr_off_str[] = "off";
+inline const char sr_run_str[] = "run callback";
+inline const char sr_relay_str[] = "relay";
+inline const char sr_virtual_str[] = "virtual";
+inline const char sr_virt_button_str[] = "v_but";
+inline const char sr_switch_str[] = "switch";
+inline const char sr_set_on_str[] = "set_on";
+inline const char sr_set_off_str[] = "set_off";
+inline const char sr_respond_str[] = "respond";
+inline const char sr_any_str[] = "any_relay";
+inline const char sr_relay_module_str[] = "r_module";
+inline const char sr_switch_module_str[] = "s_module";
+inline const char sr_unknown_str[] = "unknown";
 
 /*
 строка запроса от выключателя - имя реле и команда: отозваться, если идет поиск, или выполнить команду
@@ -297,21 +297,21 @@ static const char sr_unknown_str[] = "unknown";
 {"name":"relay1","m_type":"r_module","r_type":"relay","descr":"Розетка у окна","for":"respond","resp":"ok"}
 */
 
-static const char TEXT_PLAIN[] PROGMEM = "text/plain";
-static const char TEXT_HTML[] PROGMEM = "text/html";
-static const char TEXT_JSON[] PROGMEM = "text/json";
-static const char APP_JSON[] PROGMEM = "application/json";
-static const char RELAY_CONFIG_PAGE[] PROGMEM = "/config_page";
-static const char GET_RELAY_CONFIG[] PROGMEM = "/get_config";
-static const char GET_RELAY_LIST[] PROGMEM = "/get_relay_list";
-static const char SR_SET_CONFIG[] PROGMEM = "/sr_setconfig";
-static const char SR_RESTART[] PROGMEM = "/sr_restart";
-static const char GET_RELAY_STATE[] PROGMEM = "/relay_getstate";
-static const char RELAY_SWITCH[] PROGMEM = "/relay_switch";
-static const char REMOTE_RELAY_SWITCH[] PROGMEM = "/remote_switch";
-static const char SR_TASKS[] PROGMEM = "/sr_tasks";
-static const char TIME_DATA[] PROGMEM = "/time";
-static const char NTP_DATA[] PROGMEM = "/ntp";
+inline const char SR_TEXT_PLAIN[] PROGMEM = "text/plain";
+inline const char SR_TEXT_HTML[] PROGMEM = "text/html";
+inline const char SR_TEXT_JSON[] PROGMEM = "text/json";
+inline const char SR_APP_JSON[] PROGMEM = "application/json";
+inline const char SR_RELAY_CONFIG_PAGE[] PROGMEM = "/config_page";
+inline const char SR_GET_RELAY_CONFIG[] PROGMEM = "/get_config";
+inline const char SR_GET_RELAY_LIST[] PROGMEM = "/get_relay_list";
+inline const char SR_SET_CONFIG[] PROGMEM = "/sr_setconfig";
+inline const char SR_RESTART[] PROGMEM = "/sr_restart";
+inline const char SR_GET_RELAY_STATE[] PROGMEM = "/relay_getstate";
+inline const char SR_RELAY_SWITCH[] PROGMEM = "/relay_switch";
+inline const char SR_REMOTE_RELAY_SWITCH[] PROGMEM = "/remote_switch";
+inline const char SR_TASKS[] PROGMEM = "/sr_tasks";
+inline const char SR_TIME_DATA[] PROGMEM = "/time";
+inline const char SR_NTP_DATA[] PROGMEM = "/ntp";
 
 // ==== shSRControl class ============================
 
@@ -571,7 +571,7 @@ public:
    * @param _mdl тип модуля, для которого нужно получить имя файла конфигурации
    *
    */
-  void setFileName(const String &_name, srModuleType _mdl = mtRelay);
+  void setFileName(const String &_name, srModuleType _mdl);
 
   /**
    * @brief получение текущего имени файла конфигурации модуля
@@ -580,7 +580,7 @@ public:
    *
    * @return String
    */
-  String getFileName(srModuleType _mdl = mtRelay) const;
+  String getFileName(srModuleType _mdl) const;
 
   /**
    * @brief сохранение настроек в файл
@@ -590,7 +590,7 @@ public:
    * @return true
    * @return false
    */
-  bool saveConfig(srModuleType _mdl = mtRelay);
+  bool saveConfig(srModuleType _mdl);
 
   /**
    * @brief считывание и загрузка сохраненных в файле настроек
@@ -600,7 +600,7 @@ public:
    * @return true
    * @return false
    */
-  bool loadConfig(srModuleType _mdl = mtRelay);
+  bool loadConfig(srModuleType _mdl);
 
   /**
    * @brief определение пина для подключения светодиода индикации времени модуля
@@ -904,6 +904,14 @@ public:
    * @return String
    */
   String getRelayDescription(int8_t index) const;
+
+  /**
+   * @brief настройка звукового сигнала для нажатия кнопок
+   *
+   * @param _freq частота в Гц
+   * @param _dur длительность сигнала в мс
+   */
+  void setBtnBeepData(uint16_t _freq, uint32_t _dur);
 };
 
 // ==== protected ====================================
@@ -1676,12 +1684,12 @@ void shSRControl::get_relay_data_json(JsonObject &rel,
 
 void shSRControl::handleGetConfigPage()
 {
-  http_server->send_P(200, TEXT_HTML, CONFIG_PAGE);
+  http_server->send_P(200, SR_TEXT_HTML, SR_CONFIG_PAGE);
 }
 
 void shSRControl::handleGetIndexPage()
 {
-  http_server->send_P(200, TEXT_HTML, INDEX_PAGE);
+  http_server->send_P(200, SR_TEXT_HTML, SR_INDEX_PAGE);
 }
 
 void shSRControl::setHttpHandleForScheduler()
@@ -1698,16 +1706,16 @@ void shSRControl::setHttpHandleForScheduler()
     http_server->on(FPSTR(SR_TASKS), HTTP_POST, [this]()
                     { handleWriteTasksSetting(); });
     // получение времени модуля
-    http_server->on(FPSTR(TIME_DATA), HTTP_GET, [this]()
+    http_server->on(FPSTR(SR_TIME_DATA), HTTP_GET, [this]()
                     { handleReadTimeData(); });
     // сохранение времени модуля
-    http_server->on(FPSTR(TIME_DATA), HTTP_POST, [this]()
+    http_server->on(FPSTR(SR_TIME_DATA), HTTP_POST, [this]()
                     { handleWriteTimeData(); });
     // получение NTP настроек
-    http_server->on(FPSTR(NTP_DATA), HTTP_GET, [this]()
+    http_server->on(FPSTR(SR_NTP_DATA), HTTP_GET, [this]()
                     { handleReadNtpData(); });
     // сохранение NTP настроек
-    http_server->on(FPSTR(NTP_DATA), HTTP_POST, [this]()
+    http_server->on(FPSTR(SR_NTP_DATA), HTTP_POST, [this]()
                     { handleWriteNtpData(); });
 
     load_config_file(mtTasks);
@@ -1717,7 +1725,7 @@ void shSRControl::setHttpHandleForScheduler()
 
 void shSRControl::handleGetConfigSchedulerPage()
 {
-  http_server->send_P(200, TEXT_HTML, TASK_LIST_PAGE);
+  http_server->send_P(200, SR_TEXT_HTML, SR_TASK_LIST_PAGE);
 }
 
 void shSRControl::handleReadTasksSetting()
@@ -1758,14 +1766,14 @@ void shSRControl::handleReadTasksSetting()
 
   String json = "";
   serializeJson(doc, json);
-  http_server->send(200, FPSTR(APP_JSON), json);
+  http_server->send(200, FPSTR(SR_APP_JSON), json);
 }
 
 void shSRControl::handleWriteTasksSetting()
 {
   if (!http_server->hasArg(F("plain")))
   {
-    http_server->send(400, FPSTR(TEXT_PLAIN), F("NO"));
+    http_server->send(400, FPSTR(SR_TEXT_PLAIN), F("NO"));
     SRC_PRINTLN(F("The task list could not be saved - the data was not received"));
     return;
   }
@@ -1779,7 +1787,7 @@ void shSRControl::handleWriteTasksSetting()
   DeserializationError err = deserializeJson(doc, json);
   if (err || !doc["t_list"].is<JsonArray>())
   {
-    http_server->send(400, FPSTR(TEXT_PLAIN), F("BAD JSON"));
+    http_server->send(400, FPSTR(SR_TEXT_PLAIN), F("BAD JSON"));
     SRC_PRINTLN(F("The task list could not be saved - the JSON data format is incorrect"));
     return;
   }
@@ -1788,7 +1796,7 @@ void shSRControl::handleWriteTasksSetting()
 
   save_config_file(mtTasks, doc);
 
-  http_server->send(200, FPSTR(TEXT_HTML), F("OK"));
+  http_server->send(200, FPSTR(SR_TEXT_HTML), F("OK"));
 }
 
 void shSRControl::handleReadTimeData()
@@ -1805,14 +1813,14 @@ void shSRControl::handleReadTimeData()
   String json = "";
   serializeJson(doc, json);
 
-  http_server->send(200, FPSTR(APP_JSON), json);
+  http_server->send(200, FPSTR(SR_APP_JSON), json);
 }
 
 void shSRControl::handleWriteTimeData()
 {
   if (http_server->hasArg(F("plain")) == false)
   {
-    http_server->send(400, FPSTR(TEXT_PLAIN), F("BAD JSON"));
+    http_server->send(400, FPSTR(SR_TEXT_PLAIN), F("BAD JSON"));
     SRC_PRINTLN(F("The time could not be synchronized - the data was not received"));
     return;
   }
@@ -1841,10 +1849,10 @@ void shSRControl::handleWriteTimeData()
     tm m_time;
     if (!getLocalTime(&m_time, 0))
     {
-      http_server->send(400, FPSTR(TEXT_PLAIN), F("BAD JSON"));
+      http_server->send(400, FPSTR(SR_TEXT_PLAIN), F("BAD JSON"));
       return;
     }
-    http_server->send(200, FPSTR(TEXT_PLAIN), F("OK"));
+    http_server->send(200, FPSTR(SR_TEXT_PLAIN), F("OK"));
     return;
   }
   else
@@ -1852,7 +1860,7 @@ void shSRControl::handleWriteTimeData()
     SRC_PRINTLN(F("The time could not be synchronized - the JSON data format is incorrect"));
   }
 
-  http_server->send(400, FPSTR(TEXT_PLAIN), F("BAD JSON"));
+  http_server->send(400, FPSTR(SR_TEXT_PLAIN), F("BAD JSON"));
 }
 
 void shSRControl::handleReadNtpData()
@@ -1863,14 +1871,14 @@ void shSRControl::handleReadNtpData()
 
   String json = "";
   serializeJson(doc, json);
-  http_server->send(200, FPSTR(APP_JSON), json);
+  http_server->send(200, FPSTR(SR_APP_JSON), json);
 }
 
 void shSRControl::handleWriteNtpData()
 {
   if (!http_server->hasArg(F("plain")))
   {
-    http_server->send(400, FPSTR(TEXT_PLAIN), F("NO"));
+    http_server->send(400, FPSTR(SR_TEXT_PLAIN), F("NO"));
     SRC_PRINTLN(F("Failed to save NTP data - no data was received"));
     return;
   }
@@ -1881,7 +1889,7 @@ void shSRControl::handleWriteNtpData()
   DeserializationError err = deserializeJson(doc, json);
   if (err)
   {
-    http_server->send(400, FPSTR(TEXT_PLAIN), F("BAD JSON"));
+    http_server->send(400, FPSTR(SR_TEXT_PLAIN), F("BAD JSON"));
     SRC_PRINTLN(F("Failed to save NTP data - the JSON data format is incorrect"));
     return;
   }
@@ -1891,17 +1899,17 @@ void shSRControl::handleWriteNtpData()
   // сохраняем настройки
   save_config_file(mtNtp, doc);
 
-  http_server->send(200, FPSTR(TEXT_HTML), F("OK"));
+  http_server->send(200, FPSTR(SR_TEXT_HTML), F("OK"));
 }
 
 void shSRControl::handleGetConfig(const String &_msg)
 {
-  http_server->send(200, FPSTR(TEXT_JSON), _msg);
+  http_server->send(200, FPSTR(SR_TEXT_JSON), _msg);
 }
 
 void shSRControl::handleRestartModule()
 {
-  http_server->send(200, FPSTR(TEXT_HTML), F("<META http-equiv='refresh' content='5;URL=/'><p align='center'>Restart module...</p>"));
+  http_server->send(200, FPSTR(SR_TEXT_HTML), F("<META http-equiv='refresh' content='5;URL=/'><p align='center'>Restart module...</p>"));
   delay(2000);
   ESP.restart();
 }
@@ -2542,6 +2550,11 @@ String shSRControl::getRelayDescription(int8_t index) const
   return (result);
 }
 
+void shSRControl::setBtnBeepData(uint16_t _freq, uint32_t _dur)
+{
+  bzr.setBtnBeepData(_freq, _dur);
+}
+
 // ==== shRelayControl class =========================
 
 /**
@@ -2622,14 +2635,6 @@ public:
    * @param _pin пин, к которому подключен буззер
    */
   void setButtonBuzzerState(bool _state, int8_t _pin = -1);
-
-  /**
-   * @brief настройка звукового сигнала для нажатия локальных кнопок
-   *
-   * @param _freq частота в Гц
-   * @param _dur длительность сигнала в мс
-   */
-  void setBtnBeepData(uint16_t _freq, uint32_t _dur);
 
   /**
    * @brief подключение Web-интерфейса
@@ -2945,7 +2950,7 @@ void shRelayControl::handleRelaySwitch()
     if (index < -2 || index >= relayCount)
     {
       SRC_PRINTLN(F("Failed to switch relay, invalid relay index"));
-      http_server->send(200, FPSTR(TEXT_HTML), sr_no_str);
+      http_server->send(200, FPSTR(SR_TEXT_HTML), sr_no_str);
       return;
     }
 
@@ -2962,11 +2967,11 @@ void shRelayControl::handleRelaySwitch()
           print_local_relay_state(index, sr_run_str);
           relayArray[index].relayCallback();
 
-          http_server->send(200, FPSTR(TEXT_HTML), sr_off_str);
+          http_server->send(200, FPSTR(SR_TEXT_HTML), sr_off_str);
         }
         else
         {
-          http_server->send(200, FPSTR(TEXT_HTML), sr_off_str);
+          http_server->send(200, FPSTR(SR_TEXT_HTML), sr_off_str);
         }
       }
       else
@@ -2974,17 +2979,17 @@ void shRelayControl::handleRelaySwitch()
         if (comm == sr_switch_str)
         {
           switch_local_relay(index);
-          http_server->send(200, FPSTR(TEXT_HTML), get_relay_state(index));
+          http_server->send(200, FPSTR(SR_TEXT_HTML), get_relay_state(index));
         }
         else if (comm == sr_set_on_str || comm == sr_set_off_str)
         {
           set_local_relay_state(index, (comm == sr_set_on_str));
-          http_server->send(200, FPSTR(TEXT_HTML), get_relay_state(index));
+          http_server->send(200, FPSTR(SR_TEXT_HTML), get_relay_state(index));
         }
         else
         {
           SRC_PRINTLN(F("Failed to switch relay, invalid command"));
-          http_server->send(200, FPSTR(TEXT_HTML), sr_off_str);
+          http_server->send(200, FPSTR(SR_TEXT_HTML), sr_off_str);
         }
       }
     }
@@ -3008,18 +3013,18 @@ void shRelayControl::handleRelaySwitch()
         {
           save_config_file(mtRelay);
         }
-        http_server->send(200, FPSTR(TEXT_HTML), sr_ok_str);
+        http_server->send(200, FPSTR(SR_TEXT_HTML), sr_ok_str);
       }
       else
       {
         SRC_PRINTLN(F("Failed to switch relays, invalid command"));
-        http_server->send(200, FPSTR(TEXT_HTML), sr_off_str);
+        http_server->send(200, FPSTR(SR_TEXT_HTML), sr_off_str);
       }
     }
   }
   else
   {
-    http_server->send(200, FPSTR(TEXT_HTML), sr_off_str);
+    http_server->send(200, FPSTR(SR_TEXT_HTML), sr_off_str);
   }
 }
 
@@ -3046,14 +3051,14 @@ void shRelayControl::handleGetRelayState()
   }
   serializeJson(doc, _res);
 
-  http_server->send(200, FPSTR(TEXT_JSON), _res);
+  http_server->send(200, FPSTR(SR_TEXT_JSON), _res);
 }
 
-void shRelayControl::handleSetRelayConfig() // handleSetConfig()
+void shRelayControl::handleSetRelayConfig()
 {
   if (http_server->hasArg(F("plain")) == false)
   {
-    http_server->send(400, FPSTR(TEXT_HTML), F("<p align='center'>The settings could not be saved. Try again...</p>"));
+    http_server->send(400, FPSTR(SR_TEXT_HTML), F("<p align='center'>The settings could not be saved. Try again...</p>"));
     SRC_PRINTLN(F("Failed to save configuration data, no data"));
     return;
   }
@@ -3070,7 +3075,7 @@ void shRelayControl::handleSetRelayConfig() // handleSetConfig()
   }
   else
   {
-    http_server->send(200, FPSTR(TEXT_HTML), F("<p align='center'>Save settings...</p>"));
+    http_server->send(200, FPSTR(SR_TEXT_HTML), F("<p align='center'>Save settings...</p>"));
 
     load_setting(mtRelay, doc);
     save_config_file(mtRelay, doc);
@@ -3198,11 +3203,6 @@ void shRelayControl::setButtonBuzzerState(bool _state, int8_t _pin)
   bzr.setState(_state, _pin);
 }
 
-void shRelayControl::setBtnBeepData(uint16_t _freq, uint32_t _dur)
-{
-  bzr.setBtnBeepData(_freq, _dur);
-}
-
 void shRelayControl::attachWebInterface(shWebServer *_server,
                                         FS *_file_system,
                                         const String &_tasks_config_page,
@@ -3240,19 +3240,19 @@ void shRelayControl::attachWebInterface(shWebServer *_server,
     http_server->on("/", HTTP_GET, [this]()
                     { handleGetIndexPage(); });
     // вызов страницы настройки модуля реле
-    http_server->on(FPSTR(RELAY_CONFIG_PAGE), HTTP_GET, [this]()
+    http_server->on(FPSTR(SR_RELAY_CONFIG_PAGE), HTTP_GET, [this]()
                     { handleGetConfigPage(); });
     // запрос текущих настроек
-    http_server->on(FPSTR(GET_RELAY_CONFIG), HTTP_GET, [this]()
+    http_server->on(FPSTR(SR_GET_RELAY_CONFIG), HTTP_GET, [this]()
                     { handleGetRelayConfig(); });
     // сохранение настроек
     http_server->on(FPSTR(SR_SET_CONFIG), HTTP_POST, [this]()
                     { handleSetRelayConfig(); });
     // переключение реле
-    http_server->on(FPSTR(RELAY_SWITCH), HTTP_POST, [this]()
+    http_server->on(FPSTR(SR_RELAY_SWITCH), HTTP_POST, [this]()
                     { handleRelaySwitch(); });
     // запрос текущего состояния всех реле
-    http_server->on(FPSTR(GET_RELAY_STATE), HTTP_GET, [this]()
+    http_server->on(FPSTR(SR_GET_RELAY_STATE), HTTP_GET, [this]()
                     { handleGetRelayState(); });
     // перезагрузка модуля
     http_server->on(FPSTR(SR_RESTART), HTTP_GET, [this]()
@@ -3363,583 +3363,892 @@ bool shRelayControl::getSaveStateOfRelay() const
 
 // ==== shSwitchControl class ==========================
 
-// /**
-//  * @brief класс модуля WiFi-выключателя
-//  *
-//  */
-// class shSwitchControl : public shSRControl
-// {
-// private:
-
-//   void receiveUdpPacket(int _size);
-//   int8_t getRelayIndexByName(const String &_name) const;
-
-// public:
-//   /**
-//    * @brief конструктор
-//    *
-//    */
-//   shSwitchControl();
-
-//   /**
-//    * @brief инициализация модуля выключателя
-//    *
-//    * @param _switch_count количество удаленных реле
-//    */
-//   void init(uint8_t _switch_count);
-
-//   /**
-//    * @brief добавление данных удаленного реле
-//    *
-//    * @param relay_name имя удаленного реле
-//    * @param relay_button_pin пин для подключения локальной кнопки для управления реле или -1, если локальной кнопки нет
-//    *
-//    * @return true если данные добавлены успешно, иначе false
-//    */
-//   bool addRelay(const String &relay_name,
-//                 int8_t relay_button_pin = -1);
-
-//   /**
-//    * @brief добавление виртуальной кнопки
-//    *
-//    * @param vb_name имя виртуальной кнопки
-//    * @param vb_callback функция обратного вызова при нажатии виртуальной кнопки
-//    * @param button_pin пин для подключения локальной кнопки для управления виртуальной
-//    *                         кнопкой или -1, если локальной кнопки нет
-//    * @param vb_description описание виртуальной кнопки
-//    *
-//    * @return true если данные добавлены успешно, иначе false
-//    */
-//   bool addVirtualButton(const String &vb_name,
-//                         srRelayCallback vb_callback,
-//                         int8_t button_pin = -1,
-//                         const String &vb_description = "");
-
-//   /**
-//    * @brief установка порта для отправки/приема udp-пакетов
-//    *
-//    * @param _udp_port порт для отправки/приема udp-пакетов; должен быть
-//    *                  одинаковым для всех связанных модулей
-//    */
-//   void setUdpPort(uint16_t _udp_port);
-
-//   /**
-//    * @brief установка интервала watchdog udp-приемника
-//    *
-//    * нулевой udp-пакет (пакет без данных) от любого устройства сети может
-//    * навсегда остановить прием udp на esp32: parsePacket() отбраковывает такой
-//    * пакет до чтения из сокета и больше не возвращает ни одного пакета, при
-//    * этом отправка продолжает работать. watchdog пересоздает сокет, если
-//    * входящих пакетов не было дольше заданного интервала.
-//    *
-//    * @param _interval интервал в миллисекундах; 0 отключает watchdog
-//    */
-//   void setUdpWatchdog(uint32_t _interval);
-
-//   /**
-//    * @brief получение интервала watchdog udp-приемника
-//    *
-//    * @return интервал в миллисекундах, 0 - watchdog отключен
-//    */
-//   uint32_t getUdpWatchdog() const;
-
-//   /**
-//    * @brief получение текущего порта для отправки/приема udp-пакетов
-//    *
-//    * @return uint16_t
-//    */
-//   uint16_t getUdpPort() const;
-
-//   /**
-//    * @brief установка интерфейса для вывода отладочных сообщений
-//    *
-//    * @param _serial указатель на интерфейс
-//    */
-//   void setSerialObject(Print *_serial);
-
-//   /**
-//    * @brief включение/отключение вывода информации о работе модуля через Serial
-//    *
-//    * @param _on  true - включено; false - выключено
-//    */
-//   void setLogOnState(bool _on);
-
-//   /**
-//    * @brief включен или отключен вывод информации о работе модуля через Serial
-//    *
-//    * @return true
-//    * @return false
-//    */
-//   bool getLogOnState() const;
-
-//   /**
-//    * @brief включить/выключить подачу звукового сигнала об ошибке отправки команды удаленному реле
-//    *
-//    * @param _state новое состояние опции
-//    * @param _pin пин, к которому подключен буззер
-//    */
-//   void setErrorBuzzerState(bool _state, int8_t _pin = -1);
-
-//   /**
-//    * @brief получить состояние опции подачи звукового сигнала об ошибке отправки команды удаленному реле
-//    *
-//    * @return true
-//    * @return false
-//    */
-//   bool getErrorBuzzerState() const;
-
-//   /**
-//    * @brief настройка звукового сигнала для нажатия кнопок
-//    *
-//    * @param _freq частота в Гц
-//    * @param _dur длительность сигнала в мс
-//    */
-//   void setBtnBeepData(uint16_t _freq, uint32_t _dur);
-
-//   /**
-//    * @brief установка интервала проверки доступности связанных реле в сети в милисекундах; по умолчанию установлен интервал в 60 секунд
-//    *
-//    * @param _timer новое значение в милисекундах
-//    */
-//   void setCheckTimer(uint32_t _timer);
-
-//   /**
-//    * @brief получение размера интервала проверки доступности связанных реле в сети в милисекундах;
-//    *
-//    * @return uint32_t
-//    */
-//   uint32_t getCheckTimer() const;
-
-//   /**
-//    * @brief запуск модуля
-//    *
-//    * @param _udp ссылка на экземпляр **WiFiUDP**, который будет использоваться для работы модуля
-//    * @param _udp_port порт для отправки/приема udp-пакетов; должен быть одинаковым для всех связанных модулей
-//    *
-//    * @return true если сервер UDP запущен успешно, иначе false
-//    */
-//   bool startUdpInteraction(WiFiUDP *_udp, uint16_t _udp_port);
-
-//   /**
-//    * @brief запуск модуля
-//    *
-//    * @param _udp ссылка на экземпляр **WiFiUDP**, который будет использоваться для работы модуля
-//    *
-//    * @return true если сервер UDP запущен успешно, иначе false
-//    */
-//   bool startUdpInteraction(WiFiUDP *_udp);
-
-//   /**
-//    * @brief подключение Web-интерфейса
-//    *
-//    * @param _server ссылка на экземпляр Web-сервера, с которым будет работать модуль
-//    * @param _file_system ссылка на экземпляр файловой системы модуля для сохранения файла с настройками
-//    * @param _tasks_config_page адрес, по которому будет вызываться Web-страница настройки WiFi
-//    * @param _wifi_config_page адрес, по которому будет вызываться Web-страница настройки WiFi
-//    */
-//   void attachWebInterface(shWebServer *_server,
-//                           FS *_file_system,
-//                           const String &_tasks_config_page = "",
-//                           const String &_wifi_config_page = "");
-
-//   /**
-//    * @brief обработка событий модуля
-//    *
-//    */
-//   void tick();
-
-//   /**
-//    * @brief переключение состояния удаленного реле
-//    *
-//    * @param index индекс реле в массиве
-//    */
-//   void switchRelay(int8_t index);
-
-//   /**
-//    * @brief переключение состояния удаленного реле
-//    *
-//    * @param _name сетевое имя удаленного реле
-//    */
-//   void switchRelay(const String &_name);
-
-//   /**
-//    * @brief установить состояние удаленного реле
-//    *
-//    * @param index индекс реле в массиве
-//    * @param state новое состояние реле; true - включено, иначе выключено;
-//    */
-//   void setRelayState(int8_t index, bool state);
-
-//   /**
-//    * @brief установить состояние удаленного реле
-//    *
-//    * @param _name сетевое имя удаленного реле
-//    * @param state новое состояние реле; true - включено, иначе выключено;
-//    */
-//   void setRelayState(const String &_name, bool state);
-
-//   /**
-//    * @brief установить состояние всех удаленных реле
-//    *
-//    * @param state новое состояние реле; true - включено, иначе выключено;
-//    * @param _self если true - команда на изменения состояния посылается только для реле, ассоциированных с выключателем; иначе команда посылается для всех реле, доступных в сети;
-//    */
-//   void setStateForAll(bool state, bool _self = true);
-
-//   /**
-//    * @brief поиск связанных реле в сети
-//    *
-//    */
-//   void findRelays();
-
-//   /**
-//    * @brief установка описания модуля
-//    *
-//    * @param _descr новое описание
-//    */
-//   void setModuleDescription(const String &_descr);
-
-//   /**
-//    * @brief получение текущего описания модуля
-//    *
-//    * @return String
-//    */
-//   String getModuleDescription() const;
-
-//   /**
-//    * @brief установка имени модуля
-//    *
-//    * @param _name новое имя
-//    */
-//   void setModuleName(const String &_name);
-
-//   /**
-//    * @brief получение текущего имени модуля
-//    *
-//    * @return String
-//    */
-//   String getModuleName() const;
-
-//   /**
-//    * @brief установка сетевого имени удаленного реле, которым будет управлять кнопка с индексом index в массиве
-//    *
-//    * @param index индекс реле в массиве
-//    * @param _name новое имя удаленного реле
-//    */
-//   void setRelayName(int8_t index, const String &_name);
-
-//   /**
-//    * @brief получение текущего имени удаленного реле, связанного с кнопкой
-//    *
-//    * @param index индекс реле в массиве
-//    *
-//    * @return String
-//    */
-//   String getRelayName(int8_t index) const;
-
-//   /**
-//    * @brief установка нового имени файла для сохранения настроек
-//    *
-//    * @param _name новое имя файла
-//    * @param _mdl тип модуля, для которого нужно установить имя файла конфигурации
-//    */
-//   void setFileName(const String &_name, srModuleType _mdl = mtSwitch);
-
-//   /**
-//    * @brief получение текущего имени файла конфигурации модуля
-//    *
-//    * @param _mdl тип модуля, для которого нужно получить имя файла конфигурации
-//    *
-//    * @return String
-//    */
-//   String getFileName(srModuleType _mdl = mtSwitch) const;
-
-//   /**
-//    * @brief сохранение настроек в файл
-//    *
-//    * @param _mdl тип модуля, для которого нужно сохранить настройки
-//    *
-//    * @return true
-//    * @return false
-//    */
-//   bool saveConfig(srModuleType _mdl = mtSwitch);
-
-//   /**
-//    * @brief считывание и загрузка сохраненных в файле настроек
-//    *
-//    * @param _mdl тип модуля, для которого нужно загрузить настройки
-//    *
-//    * @return true
-//    * @return false
-//    */
-//   bool loadConfig(srModuleType _mdl = mtSwitch);
-
-//   /**
-//    * @brief определение пина для подключения светодиода индикации времени модуля
-//    *
-//    * @param _pin номер пина
-//    */
-//   void setLedForTime(int8_t _pin);
-
-//   /**
-//    * @brief установить время модуля (без смещения по часовому поясу)
-//    *
-//    * @param _now время в формате unix time
-//    */
-//   void setTimeToModule(time_t _now);
-
-//   /**
-//    * @brief получить текущее время модуля (без смещения по часовому поясу)
-//    *
-//    * @return time_t время в формате unix time
-//    */
-//   time_t getTimeFromModule() const;
-
-//   /**
-//    * @brief установить смещение времени по часовому поясу
-//    *
-//    * @param _tz смещение в минутах
-//    */
-//   void setTimeZoneOffset(time_t _tz);
-
-//   /**
-//    * @brief получить текущее смещение времени по часовому поясу
-//    *
-//    * @return time_t смещение в минутах
-//    */
-//   time_t getTimeZoneOffset() const;
-
-//   /**
-//    * @brief установка данных для работы с NTP-серверами
-//    *
-//    * @param _enabled включение/отключение работы с NTP-серверами
-//    * @param _tz смещение времени по часовому поясу в минутах (по умолчанию - 3 часа, Московское время)
-//    * @param _ntp_srv1 первый NTP-сервер
-//    * @param _ntp_srv2 второй NTP-сервер
-//    * @param _ntp_srv3 третий NTP-сервер
-//    */
-//   void setNtpData(bool _enabled,
-//                   time_t _tz = 180,
-//                   const String &_ntp_srv1 = "",
-//                   const String &_ntp_srv2 = "",
-//                   const String &_ntp_srv3 = "");
-
-//   /**
-//    * @brief получить статус работы с NTP-серверами
-//    *
-//    * @return true - включено
-//    * @return false - выключено
-//    */
-//   bool getNtpStatus() const;
-
-//   /**
-//    * @brief получить первый NTP-сервер
-//    *
-//    * @return String
-//    */
-//   String getNtpServer1() const;
-
-//   /**
-//    * @brief получить второй NTP-сервер
-//    *
-//    * @return String
-//    */
-//   String getNtpServer2() const;
-
-//   /**
-//    * @brief получить третий NTP-сервер
-//    *
-//    * @return String
-//    */
-//   String getNtpServer3() const;
-
-//   /**
-//    * @brief добавление задачи в планировщик
-//    *
-//    * @param _task структура, описывающая задачу
-//    *
-//    * @return true
-//    * @return false
-//    */
-//   bool addTaskToList(shSchedulerData &_task);
-
-//   /**
-//    * @brief поиск задачи с заданными параметрами
-//    *
-//    * @param _task структура, описывающая искомую задачу
-//    * @return uint8_t
-//    */
-//   uint8_t findTask(shSchedulerData &_task);
-
-//   /**
-//    * @brief поиск задачи с заданными параметрами
-//    *
-//    * @param _time_for_task время срабатывания задачи, минут с начала суток
-//    * @param _relay_index индекс реле задачи
-//    * @param _action_for_relay действие с реле (включить/выключить)
-//    * @param _task_repeat периодичность выполнения задачи
-//    *
-//    * @return int8_t индекс найденной задачи в массиве или -1 в случае, если задача не найдена
-//    *
-//    */
-//   int8_t findTask(int32_t _time_for_task,
-//                   uint8_t _relay_index,
-//                   bool _action_for_relay,
-//                   shTaskRepeat _task_repeat);
-
-//   /**
-//    * @brief удаление задачи из списка планировщика
-//    *
-//    * @param _idx индекс задачи в списке планировщика
-//    *
-//    * @return true
-//    * @return false
-//    */
-//   bool delTaskInList(uint8_t _idx);
-
-//   /**
-//    * @brief получить количество задач в планировщике
-//    *
-//    * @param is_active считать только активные задачи
-//    *
-//    * @return uint8_t
-//    */
-//   uint8_t getTaskCount(bool is_active = false) const;
-
-//   /**
-//    * @brief установить статус задачи - активна / выключена
-//    *
-//    * @param _idx индекс задачи в списке планировщика
-//    * @param _state новый статус задачи
-//    */
-//   void setTaskStatus(uint8_t _idx, bool _state);
-
-//   /**
-//    * @brief изменить данные существующей задачи
-//    *
-//    * @param _idx индекс задачи в списке планировщика
-//    * @param _task новые данные задачи
-//    *
-//    * @return true
-//    * @return false
-//    */
-//   bool setTaskData(uint8_t _idx, shSchedulerData &_task);
-
-//   /**
-//    * @brief получение текущего состояния кнопки
-//    *
-//    * @param _idx индекс в массиве реле, к которому привязана кнопка
-//    *
-//    * @return uint8_t
-//    */
-//   uint8_t getButtonState(uint8_t _idx) const;
-
-//   /**
-//    * @brief возвращает true, если по результатам последнего вызова метода getButtonState() кнопка нажата
-//    *
-//    * @return true
-//    * @return false
-//    */
-//   bool isButtonClosed(uint8_t _idx) const;
-
-//   /**
-//    * @brief определение одновременного нажатия двух кнопок; возвращает true, если в момент возникновения события btn_state кнопки с индексом _idx кнопка _but уже нажата; если метод вернул true, состояние обеих кнопок сбрасывается
-//    *
-//    * @param _but кнопка, состояние которой надо проверить в момент возникновения события btn_state текущей кнопки
-//    * @param btn_state состояние, которое отслеживается методом; по умолчанию обычный клик
-//    *
-//    * @return true
-//    * @return false
-//    */
-//   bool isSecondButtonPressed(uint8_t _idx, uint8_t _but_2, uint8_t btn_state = BTN_DOWN);
-
-//   /**
-//    * @brief принудительный сброс состояния кнопки; может понадобиться, если по каким-то причинам нужно, например, исключить возникновение событий BTN_ONECLICK и BTN_DBLCLICK
-//    *
-//    */
-//   void resetButtonState(uint8_t _idx);
-
-//   /**
-//    * @brief установка режима обработки удержания кнопки нажатой
-//    *
-//    * @param longclickmode новый режим обработки; возможные варианты - LCM_CONTINUED, LCM_ONLYONCE или LCM_CLICKSERIES
-//    */
-//   void setButtonLongClickMode(uint8_t _idx, uint8_t longclickmode);
-
-//   /**
-//    * @brief установка интервала удержания кнопки (значение по умолчанию 1000 мс)
-//    *
-//    * @param new_timeout новый интервал в милисекундах
-//    */
-//   void setButtonTimeoutOfLongClick(uint8_t _idx, uint16_t new_timeout);
-
-//   /**
-//    * @brief установка интервала подавления дребезга контактов кнопки (значение по умолчанию 50 мс)
-//    *
-//    * @param new_timeout
-//    */
-//   void setButtonTimeoutOfDebounce(uint8_t _idx, uint16_t new_timeout);
-
-//   /**
-//    * @brief добавление глобальной задачи
-//    *
-//    * @param _timeout интервал выполнения задачи, милисекунд
-//    * @param _callback функция, которая будет вызываться при срабатывании задачи;
-//    *                  функция не должна принимать никаких аргументов и не должна
-//    *                  возвращать никаких значений; параметр не должен быть NULL,
-//    *                  иначе задача добавлена не будет
-//    * @param _state активна ли задача с момента добавления
-//    */
-//   void addGlobalTask(uint32_t _timeout, srGTCallback _callback, bool _state = true);
-
-//   /**
-//    * @brief удаление глобальной задачи
-//    *
-//    */
-//   void delGlobalTask();
-
-//   /**
-//    * @brief запуск выполнения глобальной задачи
-//    *
-//    */
-//   void startGlobalTask();
-
-//   /**
-//    * @brief остановка выполнения глобальной задачи
-//    *
-//    */
-//   void stopGlobalTask();
-
-//   /**
-//    * @brief установка интервала выполнения глобальной задачи; задача должна
-//    *        быть предварительно добавлена методом addGlobalTask()
-//    *
-//    * @param _timeout интервал выполнения задачи, милисекунд; должен быть больше 0,
-//    *                 иначе метод ничего делать не станет
-//    * @param _restart перезапускать или нет задачу с новым интервалом
-//    */
-//   void setGlobalTaskTimeout(uint32_t _timeout, bool _restart);
-
-//   /**
-//    * @brief получение текущего интервала выполнения глобальной задачи
-//    *
-//    * @return uint32
-//    */
-//   uint32_t getGlobalTaskTimeout() const;
-
-//   /**
-//    * @brief установка состояния глобальной задачи; задача должна быть
-//    *        предварительно добавлена методом addGlobalTask()
-//    *
-//    * @param _status новое состояние глобальной задачи
-//    */
-//   void setGlobalTaskState(bool _state);
-
-//   /**
-//    * @brief получение текущего состояния глобальной задачи
-//    *
-//    * @return true
-//    * @return false
-//    */
-//   bool getGlobalTaskState() const;
-// };
+/**
+ * @brief класс модуля WiFi-выключателя
+ *
+ */
+class shSwitchControl : public shSRControl
+{
+private:
+  String listOfRemoteRelays[SR_SIZE_LIST_OF_REMOTE_RELAYS][2];
+
+  void receiveUdpPacket(int _size);
+  int8_t getRelayIndexByName(const String &_name) const;
+
+  void switch_remote_relay(int8_t index);
+  void set_remote_relay_state(int8_t index, bool state);
+  void set_all_remote_relay_state(bool state);
+  void send_command_for_relay(int8_t index, const String &command);
+  void run_virtual_button(int8_t index);
+  void run_remote_relay(uint8_t index, bool state) override;
+
+  void find_remote_relays() override;
+
+  int8_t addRelayToListOfRemoteRelays(const String &relay_name,
+                                      const String &relay_type);
+  void clearListOfRemoteRelays();
+  void handleGetSwitchConfig();
+  void handleGetListOfRemoteRelays();
+  void handleRemoteRelaySwitch();
+  void handleSetSwitchConfig();
+  void inject_relay_addresses(DynamicJsonDocument &doc);
+
+public:
+  /**
+   * @brief конструктор
+   *
+   */
+  shSwitchControl();
+
+  /**
+   * @brief инициализация модуля выключателя
+   *
+   * @param _switch_count количество удаленных реле
+   */
+  void init(uint8_t _switch_count);
+
+  /**
+   * @brief добавление данных удаленного реле
+   *
+   * @param relay_name имя удаленного реле
+   * @param relay_button_pin пин для подключения локальной кнопки для управления реле или -1, если локальной кнопки нет
+   *
+   * @return true если данные добавлены успешно, иначе false
+   */
+  bool addRelay(const String &relay_name,
+                int8_t relay_button_pin = -1);
+
+  /**
+   * @brief добавление виртуальной кнопки
+   *
+   * @param vb_name имя виртуальной кнопки
+   * @param vb_callback функция обратного вызова при нажатии виртуальной кнопки
+   * @param button_pin пин для подключения локальной кнопки для управления виртуальной
+   *                         кнопкой или -1, если локальной кнопки нет
+   * @param vb_description описание виртуальной кнопки
+   *
+   * @return true если данные добавлены успешно, иначе false
+   */
+  bool addVirtualButton(const String &vb_name,
+                        srRelayCallback vb_callback,
+                        int8_t button_pin = -1,
+                        const String &vb_description = "");
+
+  /**
+   * @brief включить/выключить подачу звукового сигнала об ошибке отправки команды удаленному реле
+   *
+   * @param _state новое состояние опции
+   * @param _pin пин, к которому подключен буззер
+   */
+  void setErrorBuzzerState(bool _state, int8_t _pin = -1);
+
+  /**
+   * @brief получить состояние опции подачи звукового сигнала об ошибке отправки команды удаленному реле
+   *
+   * @return true
+   * @return false
+   */
+  bool getErrorBuzzerState() const;
+
+  /**
+   * @brief установка интервала проверки доступности связанных реле в сети в милисекундах; по умолчанию установлен интервал в 60 секунд
+   *
+   * @param _timer новое значение в милисекундах
+   */
+  void setCheckTimer(uint32_t _timer);
+
+  /**
+   * @brief получение размера интервала проверки доступности связанных реле в сети в милисекундах;
+   *
+   * @return uint32_t
+   */
+  uint32_t getCheckTimer() const;
+
+  /**
+   * @brief подключение Web-интерфейса
+   *
+   * @param _server ссылка на экземпляр Web-сервера, с которым будет работать модуль
+   * @param _file_system ссылка на экземпляр файловой системы модуля для сохранения файла с настройками
+   * @param _tasks_config_page адрес, по которому будет вызываться Web-страница настройки WiFi
+   * @param _wifi_config_page адрес, по которому будет вызываться Web-страница настройки WiFi
+   */
+  void attachWebInterface(shWebServer *_server,
+                          FS *_file_system,
+                          const String &_tasks_config_page = "",
+                          const String &_wifi_config_page = "");
+
+  /**
+   * @brief обработка событий модуля
+   *
+   */
+  void tick();
+
+  /**
+   * @brief переключение состояния удаленного реле
+   *
+   * @param index индекс реле в массиве
+   */
+  void switchRelay(int8_t index);
+
+  /**
+   * @brief переключение состояния удаленного реле
+   *
+   * @param _name сетевое имя удаленного реле
+   */
+  void switchRelay(const String &_name);
+
+  /**
+   * @brief установить состояние удаленного реле
+   *
+   * @param index индекс реле в массиве
+   * @param state новое состояние реле; true - включено, иначе выключено;
+   */
+  void setRelayState(int8_t index, bool state);
+
+  /**
+   * @brief установить состояние удаленного реле
+   *
+   * @param _name сетевое имя удаленного реле
+   * @param state новое состояние реле; true - включено, иначе выключено;
+   */
+  void setRelayState(const String &_name, bool state);
+
+  /**
+   * @brief установить состояние всех удаленных реле
+   *
+   * @param state новое состояние реле; true - включено, иначе выключено;
+   * @param _self если true - команда на изменения состояния посылается только для реле, ассоциированных с выключателем; иначе команда посылается для всех реле, доступных в сети;
+   */
+  void setStateForAll(bool state, bool _self = true);
+
+  /**
+   * @brief поиск связанных реле в сети
+   *
+   */
+  void findRelays();
+};
+
+// ==== protected ====================================
+
+void shSwitchControl::receiveUdpPacket(int _size)
+{
+  String _resp;
+  IPAddress remoteIP = udp->remoteIP();
+  // пакет не прочитан - не отвечаем на него, иначе модуль будет отвечать
+  // на мусор и на заведомо неподходящие пакеты
+  if (!get_udp_string(_resp, _size))
+  {
+    return;
+  }
+
+  String arg_for = get_argument(_resp, sr_for_str);
+  String arg_name = get_argument(_resp, sr_name_str);
+  String arg_command = get_argument(_resp, sr_command_str);
+
+  // если получен запрос на отклик
+  if (arg_name == sr_any_str && arg_command == sr_respond_str)
+  {
+    SRC_PRINT(module_name);
+    SRC_PRINT(F(": request received, response - "));
+    SRC_PRINTLN(sr_ok_str);
+    String str = get_json_string_to_send(module_name,
+                                         sr_switch_module_str,
+                                         sr_switch_module_str,
+                                         module_description,
+                                         sr_ok_str,
+                                         sr_respond_str);
+    send_udp_packet(remoteIP, str.c_str(), str.length());
+    return;
+  }
+  // иначе обработать ответ реле на посланную команду
+
+  // далее работаем только с пакетами от модулей реле
+  if (get_argument(_resp, sr_module_type_str) == sr_relay_module_str)
+  {
+    // если имя пустое - ничего не делаем
+    if (arg_name.length() == 0)
+    {
+      SRC_PRINT(F("Invalid relay name with IP: "));
+      SRC_PRINTLN(remoteIP.toString());
+      return;
+    }
+
+    String r_type = get_argument(_resp, sr_relay_type_str);
+    if (r_type == "")
+    {
+      r_type = sr_unknown_str;
+    }
+
+    // добавляем реле в список доступных
+    addRelayToListOfRemoteRelays(arg_name, r_type);
+
+    int8_t relay_index = getRelayIndexByName(arg_name);
+    if (relay_index >= 0)
+    {
+      // если реле найдено в списке и это не виртуальная кнопка
+      if (switchArray[relay_index].relayType != sr_virt_button_str)
+      {
+        // сбросить счетчик реле
+        switchArray[relay_index].relayFaileCounter = SR_RELAY_FAILURE_COUNTER;
+        if (arg_for == sr_respond_str)
+        {
+          String descr = get_argument(_resp, sr_descr_str);
+
+          // если изменилось описание, адрес или тип любого реле, поднимаем флаг сохранения конфига
+          if ((switchArray[relay_index].relayDescription != descr) ||
+              (switchArray[relay_index].relayAddress != remoteIP) ||
+              (switchArray[relay_index].relayType != r_type))
+          {
+            dirtySwitchConfig = true;
+          }
+
+          switchArray[relay_index].relayDescription = descr;
+          switchArray[relay_index].relayAddress = remoteIP;
+          switchArray[relay_index].relayType = r_type;
+          SRC_PRINT(switchArray[relay_index].relayName);
+          SRC_PRINT(F(" found, IP address: "));
+          SRC_PRINTLN(switchArray[relay_index].relayAddress);
+        }
+        else if (arg_for == sr_switch_str ||
+                 arg_for == sr_set_on_str ||
+                 arg_for == sr_set_off_str)
+        {
+          SRC_PRINT(switchArray[relay_index].relayName);
+          SRC_PRINT(F(" response - "));
+          SRC_PRINTLN(get_argument(_resp, sr_response_str));
+        }
+      }
+    }
+    else
+    {
+      // если имя ответившего реле модулю неизвестно
+      SRC_PRINT(F("Relay "));
+      SRC_PRINT(arg_name);
+      SRC_PRINT(F(", "));
+      SRC_PRINT(get_argument(_resp, sr_descr_str));
+      SRC_PRINT(F("; IP address: "));
+      SRC_PRINT(remoteIP.toString());
+      SRC_PRINT(F("; response - "));
+      SRC_PRINTLN(get_argument(_resp, sr_response_str));
+    }
+  }
+}
+
+int8_t shSwitchControl::getRelayIndexByName(const String &_name) const
+{
+  int8_t result = -1;
+  if (_name.length() > 0)
+  {
+    for (int8_t i = 0; i < relayCount; i++)
+    {
+      if (switchArray[i].relayName == _name)
+      {
+        result = i;
+        break;
+      }
+    }
+  }
+
+  return result;
+}
+
+void shSwitchControl::switch_remote_relay(int8_t index)
+{
+  send_command_for_relay(index, sr_switch_str);
+}
+
+void shSwitchControl::set_remote_relay_state(int8_t index, bool state)
+{
+  String _str = (state) ? sr_set_on_str : sr_set_off_str;
+  send_command_for_relay(index, _str);
+}
+
+void shSwitchControl::set_all_remote_relay_state(bool state)
+{
+  if (WiFi.isConnected())
+  {
+    IPAddress broadcastAddress = get_broadcast_address();
+
+    String st = (state) ? sr_set_on_str : sr_set_off_str;
+    String s = get_json_string_to_send(sr_any_str, st);
+    SRC_PRINT(F("Sending a request to set the state for all remote relays: "));
+    SRC_PRINTLN(st);
+    SRC_PRINT(F("Broadcast address: "));
+    SRC_PRINTLN(broadcastAddress);
+    send_udp_packet(broadcastAddress, s.c_str(), s.length());
+  }
+  else
+  {
+    bzr.startBuzzer(3);
+    SRC_PRINTLN(F("Failed to send command to remote relay, connection lost"));
+  }
+}
+
+void shSwitchControl::send_command_for_relay(int8_t index, const String &command)
+{
+  if (WiFi.isConnected())
+  {
+    if ((index >= 0) &&
+        (index < relayCount) &&
+        (switchArray[index].relayName != emptyString) &&
+        (switchArray[index].relayType != sr_virt_button_str))
+    {
+      // команда отправляется только при условии, что это не виртуальная кнопка, счетчик отказов этого реле больше нуля
+      // и IP этого реле задано
+      if (switchArray[index].relayFaileCounter > 0 &&
+          switchArray[index].relayAddress != IPAddress(0ul))
+      {
+        String s = get_json_string_to_send(switchArray[index].relayName,
+                                           command);
+        SRC_PRINTLN(F("Sending a command to remote relay"));
+        SRC_PRINT(F("Relay name: "));
+        SRC_PRINT(switchArray[index].relayName);
+        SRC_PRINT(F("; IP: "));
+        SRC_PRINT(switchArray[index].relayAddress);
+        SRC_PRINT(F("; command: "));
+        SRC_PRINTLN(command);
+        // уменьшить счетчик отказов реле - после трех отказов реле считается
+        // потерянным; если реле отзовется, то счетчик снова сбрасывается
+        switchArray[index].relayFaileCounter -= 1;
+        send_udp_packet(switchArray[index].relayAddress, s.c_str(), s.length());
+      }
+      else
+      {
+        bzr.startBuzzer(2);
+        SRC_PRINT(F("Relay "));
+        SRC_PRINT(switchArray[index].relayName);
+        SRC_PRINTLN(F(" not found!"));
+        find_remote_relays();
+      }
+    }
+  }
+  else
+  {
+    bzr.startBuzzer(3);
+    SRC_PRINTLN(F("Failed to send command to remote relay, connection lost"));
+  }
+}
+
+void shSwitchControl::run_virtual_button(int8_t index)
+{
+  if ((index >= 0) &&
+      (index < relayCount) &&
+      (switchArray[index].relayType == sr_virt_button_str))
+  {
+    if (switchArray[index].relayCallback != NULL)
+    {
+      SRC_PRINT(F("Virtual button "));
+      SRC_PRINT(switchArray[index].relayName);
+      SRC_PRINT(F(" - "));
+      SRC_PRINTLN(sr_run_str);
+      switchArray[index].relayCallback();
+    }
+    else
+    {
+      SRC_PRINTLN(F("The callback for the virtual button has not been added"));
+    }
+  }
+}
+
+void shSwitchControl::run_remote_relay(uint8_t index, bool state)
+{
+  if (switchArray[index].relayType == sr_virtual_str)
+  {
+    if (switchArray[index].relayAddress != IPAddress(0ul))
+    {
+      switch_remote_relay(index);
+    }
+  }
+  else if (switchArray[index].relayType == sr_relay_str)
+  {
+    if (switchArray[index].relayAddress != IPAddress(0ul))
+    {
+      set_remote_relay_state(index, state);
+    }
+  }
+  else if (switchArray[index].relayType == sr_virt_button_str)
+  {
+    run_virtual_button(index);
+  }
+}
+
+void shSwitchControl::find_remote_relays()
+{
+  IPAddress broadcastAddress = get_broadcast_address();
+
+  String s = get_json_string_to_send(sr_any_str, sr_respond_str);
+  SRC_PRINTLN(F("Sending a request to verify the IP addresses of remote relays"));
+  SRC_PRINT(F("Broadcast address: "));
+  SRC_PRINTLN(broadcastAddress);
+  send_udp_packet(broadcastAddress, s.c_str(), s.length());
+}
+
+int8_t shSwitchControl::addRelayToListOfRemoteRelays(const String &relay_name,
+                                                     const String &relay_type)
+{
+  if (relay_name.length() > 0)
+  {
+    for (uint8_t i = 0; i < SR_SIZE_LIST_OF_REMOTE_RELAYS; i++)
+    {
+      // если строка в списке есть, просто обновляем тип
+      if (listOfRemoteRelays[i][0] == relay_name)
+      {
+        listOfRemoteRelays[i][1] = relay_type;
+        return i;
+      }
+    }
+
+    // если строка не в списке, добавляем
+    for (uint8_t i = 0; i < SR_SIZE_LIST_OF_REMOTE_RELAYS; i++)
+    {
+      if (listOfRemoteRelays[i][0].length() == 0)
+      {
+        listOfRemoteRelays[i][0] = relay_name;
+        listOfRemoteRelays[i][1] = relay_type;
+        return i;
+      }
+    }
+  }
+
+  return -1;
+}
+
+void shSwitchControl::clearListOfRemoteRelays()
+{
+  for (uint8_t i = 0; i < SR_SIZE_LIST_OF_REMOTE_RELAYS; i++)
+  {
+    listOfRemoteRelays[i][0] = "";
+    listOfRemoteRelays[i][1] = "";
+  }
+}
+
+void shSwitchControl::handleGetSwitchConfig()
+{
+  handleGetConfig(get_config_json_string(mtSwitch));
+}
+
+void shSwitchControl::handleGetListOfRemoteRelays()
+{
+  DynamicJsonDocument doc(RELAY_DATA_SIZE);
+  JsonArray relays = doc.createNestedArray(sr_relays_str);
+
+  for (uint8_t i = 0; i < SR_SIZE_LIST_OF_REMOTE_RELAYS; i++)
+  {
+    if (listOfRemoteRelays[i][0].length() > 0)
+    {
+      JsonObject rel = relays.createNestedObject();
+      rel[sr_relay_str] = listOfRemoteRelays[i][0];
+      rel[sr_relay_type_str] = listOfRemoteRelays[i][1];
+    }
+  }
+
+  String res;
+  serializeJson(doc, res);
+  handleGetConfig(res);
+}
+
+void shSwitchControl::handleRemoteRelaySwitch()
+{
+  if (http_server->hasArg(F("plain")))
+  {
+    String json = http_server->arg(F("plain"));
+
+    int8_t index = get_argument(json, sr_relay_str).toInt();
+    if (index < -2 || index >= relayCount)
+    {
+      SRC_PRINTLN(F("Failed to switch relay, invalid relay index"));
+      http_server->send(200, FPSTR(SR_TEXT_HTML), sr_no_str);
+      return;
+    }
+
+    String comm = get_argument(json, sr_command_str);
+
+    // если задан конкретный индекс
+    if (index >= 0)
+    {
+      if (comm == sr_switch_str)
+      {
+        if (switchArray[index].relayType == sr_virt_button_str)
+        {
+          run_virtual_button(index);
+        }
+        else
+        {
+          switch_remote_relay(index);
+        }
+        http_server->send(200, FPSTR(SR_TEXT_HTML), sr_ok_str);
+      }
+      else if (comm == sr_set_on_str || comm == sr_set_off_str)
+      {
+        if (switchArray[index].relayType != sr_virt_button_str)
+        {
+          set_remote_relay_state(index, (comm == sr_set_on_str));
+        }
+        http_server->send(200, FPSTR(SR_TEXT_HTML), sr_ok_str);
+      }
+      else
+      {
+        SRC_PRINTLN(F("Failed to switch remote relays, invalid command"));
+        http_server->send(200, FPSTR(SR_TEXT_HTML), sr_no_str);
+      }
+    }
+    else
+    // иначе пришла команда включить/выключить все
+    {
+      if (comm == sr_set_on_str || comm == sr_set_off_str)
+      {
+        SRC_PRINT(F("A command has been received for all relays - "));
+        SRC_PRINTLN(comm);
+        for (int8_t i = 0; i < relayCount; i++)
+        {
+          if (switchArray[i].relayType != sr_virtual_str &&
+              switchArray[i].relayType != sr_virt_button_str)
+          {
+            set_remote_relay_state(i, (comm == sr_set_on_str));
+          }
+        }
+        http_server->send(200, FPSTR(SR_TEXT_HTML), sr_ok_str);
+      }
+      else
+      {
+        SRC_PRINTLN(F("Failed to switch relays, invalid command"));
+        http_server->send(200, FPSTR(SR_TEXT_HTML), sr_no_str);
+      }
+    }
+  }
+  else
+  {
+    http_server->send(200, FPSTR(SR_TEXT_HTML), sr_no_str);
+  }
+}
+
+void shSwitchControl::handleSetSwitchConfig()
+{
+  if (http_server->hasArg(F("plain")) == false)
+  {
+    http_server->send(400, FPSTR(SR_TEXT_HTML), F("<p align='center'>The settings could not be saved. Try again...</p>"));
+    SRC_PRINTLN(F("Failed to save configuration data, no data"));
+    return;
+  }
+
+  String json = http_server->arg(F("plain"));
+
+  DynamicJsonDocument doc(CONFIG_SIZE);
+
+  DeserializationError error = deserializeJson(doc, json);
+  if (error)
+  {
+    SRC_PRINTLN(F("Failed to save configuration data, invalid json data"));
+    SRC_PRINTLN(error.f_str());
+  }
+  else
+  {
+    http_server->send(200, FPSTR(SR_TEXT_HTML), F("<p align='center'>Save settings...</p>"));
+
+    if (!doc[sr_udp_port_str].isNull())
+    {
+      if (doc[sr_udp_port_str].as<uint16_t>() != udpPort)
+      {
+        // если изменился номер порта, очистить список доступных удаленных реле
+        // потому что с новым портом реле из списка станут недоступными
+        clearListOfRemoteRelays();
+      }
+    }
+
+    load_setting(mtSwitch, doc);
+    // браузер не передает addr, поэтому дополняем полученный JSON адресами
+    // удаленных реле из памяти, чтобы не выделять дополнительно память для
+    // doc еще и в save_config_file(), для той же esp-01 это непозволительная
+    // роскошь; возможно, это поможет избежать краха МК во время сохранения
+    // настроек в Web-интерфейсе, которые иногда имели место быть
+    inject_relay_addresses(doc);
+    save_config_file(mtSwitch, doc);
+    find_remote_relays();
+  }
+}
+
+void shSwitchControl::inject_relay_addresses(DynamicJsonDocument &doc)
+{
+  if (switchArray == NULL)
+  {
+    return;
+  }
+
+  JsonArray relays = doc[sr_relays_str];
+  int8_t count = (int8_t)relays.size();
+  if (count > relayCount)
+  {
+    count = relayCount;
+  }
+
+  for (int8_t i = 0; i < count; i++)
+  {
+    if (relays[i][sr_name_str] != "")
+    {
+      // адрес и тип удаленного реле добавляем только если имя реле непустое
+      relays[i][sr_ip_addr_str] = switchArray[i].relayAddress.toString();
+      relays[i][sr_relay_type_str] = switchArray[i].relayType;
+    }
+  }
+}
+
+// ==== public =======================================
+
+
+shSwitchControl::shSwitchControl() { moduleFlag = mtSwitch; }
+
+void shSwitchControl::init(uint8_t _switch_count)
+{
+  _switch_count = (_switch_count > MAX_RELAY_COUNT) ? MAX_RELAY_COUNT : _switch_count;
+
+  // защита от утечки памяти при повторном вызове init()
+  if (switchArray)
+  {
+    delete[] switchArray;
+  }
+
+  switchArray = new (std::nothrow) shSwitchData[_switch_count];
+  if (switchArray)
+  {
+    relayCount = _switch_count;
+  }
+}
+
+bool shSwitchControl::addRelay(const String &relay_name,
+                               int8_t relay_button_pin)
+{
+  bool result = false;
+  if (relayCount > 0 && switchArray != NULL)
+  {
+    for (uint8_t i = 0; i < relayCount; i++)
+    {
+      if (switchArray[i].relayName == "")
+      {
+        switchArray[i] = shSwitchData(relay_name,
+                                      relay_button_pin);
+
+        result = true;
+        break;
+      }
+    }
+  }
+  return (result);
+}
+
+bool shSwitchControl::addVirtualButton(const String &vb_name,
+                                       srRelayCallback vb_callback,
+                                       int8_t button_pin,
+                                       const String &vb_description)
+{
+  bool result = false;
+  if (relayCount > 0 && switchArray != NULL)
+  {
+    for (uint8_t i = 0; i < relayCount; i++)
+    {
+      if (switchArray[i].relayName == "" &&
+          switchArray[i].relayCallback == NULL)
+      {
+        switchArray[i] = shSwitchData(vb_name,
+                                      vb_callback,
+                                      button_pin,
+                                      vb_description);
+
+        result = true;
+        break;
+      }
+    }
+  }
+  return (result);
+}
+void shSwitchControl::setErrorBuzzerState(bool _state, int8_t _pin)
+{
+  bzr.setState(_state, _pin);
+}
+
+bool shSwitchControl::getErrorBuzzerState() const { return (bzr.getState()); }
+
+void shSwitchControl::setCheckTimer(uint32_t _timer) { checkInterval = _timer; }
+
+uint32_t shSwitchControl::getCheckTimer() const { return (checkInterval); }
+
+void shSwitchControl::attachWebInterface(shWebServer *_server,
+                                         FS *_file_system,
+                                         const String &_tasks_config_page,
+                                         const String &_wifi_config_page)
+{
+  http_server = _server;
+  file_system = _file_system;
+
+  tasks_config_page = _tasks_config_page;
+  wifi_config_page = _wifi_config_page;
+
+  if (tasks_config_page.length() > 0 && tasks_config_page[0] != '/')
+  {
+    tasks_config_page = "/" + tasks_config_page;
+  }
+  if (wifi_config_page.length() > 0 && wifi_config_page[0] != '/')
+  {
+    wifi_config_page = "/" + wifi_config_page;
+  }
+
+  load_config_file(mtSwitch);
+
+  if (http_server)
+  { // вызов стартовой страницы модуля выключателя
+    http_server->on("/", HTTP_GET, [this]()
+                    { handleGetIndexPage(); });
+    // вызов страницы настройки модуля выключателей
+    http_server->on(FPSTR(SR_RELAY_CONFIG_PAGE), HTTP_GET, [this]()
+                    { handleGetConfigPage(); });
+    // запрос текущих настроек
+    http_server->on(FPSTR(SR_GET_RELAY_CONFIG), HTTP_GET, [this]()
+                    { handleGetSwitchConfig(); });
+    // запрос списка доступных реле
+    http_server->on(FPSTR(SR_GET_RELAY_LIST), HTTP_GET, [this]()
+                    { handleGetListOfRemoteRelays(); });
+    // сохранение настроек
+    http_server->on(FPSTR(SR_SET_CONFIG), HTTP_POST, [this]()
+                    { handleSetSwitchConfig(); });
+    // переключение реле
+    http_server->on(FPSTR(SR_REMOTE_RELAY_SWITCH), HTTP_POST, [this]()
+                    { handleRemoteRelaySwitch(); });
+    // перезагрузка модуля
+    http_server->on(FPSTR(SR_RESTART), HTTP_GET, [this]()
+                    { handleRestartModule(); });
+
+    // настройка web-интерфейса планировщика задач
+    setHttpHandleForScheduler();
+  }
+}
+
+void shSwitchControl::tick()
+{
+  // опрос кнопок
+  if (switchArray != NULL)
+  {
+    for (uint8_t i = 0; i < relayCount; i++)
+    {
+      if (switchArray[i].relayButton != NULL &&
+          switchArray[i].relayButton->getButtonState() == BTN_DOWN)
+      {
+        bzr.btnBeep(); // одиночный пик на каждое нажатие любой кнопки
+        if (switchArray[i].relayType != sr_virt_button_str)
+        {
+          switch_remote_relay(i);
+        }
+        else
+        {
+          run_virtual_button(i);
+        }
+      }
+    }
+  }
+
+  // проверка списка планировщика задач
+  static unsigned long tasks_timer = 0;
+  if (millis() - tasks_timer >= 1000ul)
+  {
+    tasks_timer = millis();
+    checkTasksList();
+  }
+
+  // проверка доступности реле через заданный интервал
+  static unsigned long checkTimer = 0;
+  if (checkInterval > 0 && millis() - checkTimer >= checkInterval)
+  {
+    checkTimer = millis();
+    find_remote_relays();
+  }
+
+  // проверка входящих udp-пакетов
+  if (udp != NULL)
+  {
+    int packet_size = udp->parsePacket();
+    if (packet_size > 0)
+    {
+      receiveUdpPacket(packet_size);
+    }
+    handle_udp_watchdog(packet_size > 0);
+  }
+
+  // сохранение настроек по итогам опроса удаленных реле;
+  // сохранение работает раз в минуту при условии, что имеются изменения
+  static unsigned long saveTimer = 0;
+  if (millis() - saveTimer >= 60000ul)
+  {
+    saveTimer = millis();
+    if (dirtySwitchConfig)
+    {
+      save_config_file(mtSwitch);
+    }
+  }
+
+  // обработка запросов сервера
+  if (http_server)
+  {
+    http_server->handleClient();
+  }
+  delay(1);
+
+  // запускаем привязанную функцию
+  if (gt_callback != NULL && gt_state && gt_timeout > 0)
+  {
+    if (millis() - gt_timer >= gt_timeout)
+    {
+      gt_timer = millis();
+      gt_callback();
+    }
+  }
+}
+
+void shSwitchControl::switchRelay(int8_t index)
+{
+  if ((index >= 0) &&
+      (index < relayCount))
+  {
+    if (switchArray[index].relayType == sr_virt_button_str)
+    {
+      run_virtual_button(index);
+    }
+    else
+    {
+      switch_remote_relay(index);
+    }
+  }
+}
+
+void shSwitchControl::switchRelay(const String &_name)
+{
+  switchRelay(getRelayIndexByName(_name));
+}
+
+void shSwitchControl::setRelayState(int8_t index, bool state)
+{
+  set_remote_relay_state(index, state);
+}
+
+void shSwitchControl::setRelayState(const String &_name, bool state)
+{
+  set_remote_relay_state(getRelayIndexByName(_name), state);
+}
+
+void shSwitchControl::setStateForAll(bool state, bool _self)
+{
+  if (_self)
+  {
+    for (uint8_t i = 0; i < relayCount; i++)
+    {
+      set_remote_relay_state(i, state);
+    }
+  }
+  else
+  {
+    set_all_remote_relay_state(state);
+  }
+}
+
+void shSwitchControl::findRelays()
+{
+  find_remote_relays();
+}
+

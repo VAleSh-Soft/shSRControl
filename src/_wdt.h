@@ -17,7 +17,7 @@
 // разкармливание watchdog между блоками записи. нужно на esp32, где watchdog
 // не снимается, и как вторая линия защиты: мусорщик SPIFFS может сработать
 // внутри одного File::write(), между вызовами его не поймать
-static void feed_watchdog()
+static inline void sr_feed_watchdog()
 {
 #if defined(ARDUINO_ARCH_ESP8266)
   ESP.wdtFeed();
@@ -46,7 +46,7 @@ public:
     if (pending >= chunk)
     {
       pending = 0;
-      feed_watchdog();
+      sr_feed_watchdog();
     }
     return written;
   }
@@ -62,7 +62,7 @@ private:
 // раньше времени.
 
 #if defined(ARDUINO_ARCH_ESP8266)
-static int8_t wdt_depth = 0;
+inline int8_t sr_wdt_depth = 0;
 #endif
 
 
@@ -72,7 +72,7 @@ public:
   srFlashWdtGuard()
   {
 #if defined(ARDUINO_ARCH_ESP8266)
-    if (wdt_depth++ == 0)
+    if (sr_wdt_depth++ == 0)
     {
       ESP.wdtDisable();
     }
@@ -82,7 +82,7 @@ public:
   ~srFlashWdtGuard()
   {
 #if defined(ARDUINO_ARCH_ESP8266)
-    if (--wdt_depth == 0)
+    if (--sr_wdt_depth == 0)
     {
       ESP.wdtFeed();
       // явный аргумент обязателен: wdtEnable объявлена в двух перегрузках
