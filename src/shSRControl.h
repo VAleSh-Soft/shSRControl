@@ -393,20 +393,19 @@ protected:
 
   // ---- общие методы -------------------------------
 
-  bool compare_task_data(const shSchedulerData &a, const shSchedulerData &b);
   void getStringValue(String &_var, const String &_val);
   IPAddress get_broadcast_address();
   bool get_value_of_argument(const String &_res, const String &_arg, String &_str);
   bool send_udp_packet(const IPAddress &address, const char *buf, size_t bufSize);
   bool get_udp_string(String &_str, int _size);
   String get_argument(const String &_res, const String &_arg);
-  String get_json_string_to_send(const String &_name, const String &_comm);
-  String get_json_string_to_send(const String &_name,
-                                 const String &_m_type,
-                                 const String &_r_type,
-                                 const String &_descr,
-                                 const String &_comm,
-                                 const String &_for);
+
+  void global_task_tick();
+  void http_server_tick();
+
+  virtual void run_local_relay(uint8_t index, bool state);
+  virtual void run_remote_relay(uint8_t index, bool state);
+  virtual void find_remote_relays() {}
 
   void handle_udp_watchdog(bool received);
 
@@ -417,11 +416,9 @@ protected:
   bool load_config_file(srModuleType _mdl);
 
   // ---- планировщик задач и время модуля -----------
+  bool compare_task_data(const shSchedulerData &a, const shSchedulerData &b);
   void checkTasksList();
   void normalize_task_repeat(shSchedulerData &_task);
-  virtual void run_local_relay(uint8_t index, bool state);
-  virtual void run_remote_relay(uint8_t index, bool state);
-  virtual void find_remote_relays() {}
 
   // ---- работа с локальными кнопками ---------------
   bool is_valid_button(uint8_t _idx) const;
@@ -439,6 +436,13 @@ protected:
                            const String &_descr,
                            const IPAddress &_ip,
                            const String &_type);
+  String get_json_string_to_send(const String &_name, const String &_comm);
+  String get_json_string_to_send(const String &_name,
+                                 const String &_m_type,
+                                 const String &_r_type,
+                                 const String &_descr,
+                                 const String &_comm,
+                                 const String &_for);
 
   // ---- общие реакции сервера ----------------------
   void handleGetConfigPage();
@@ -916,49 +920,6 @@ public:
 
 // ==== protected ====================================
 
-bool shSRControl::compare_task_data(const shSchedulerData &a,
-                                    const shSchedulerData &b)
-{
-  // состояние статуса задачи не учитываем, задача может быть активна или
-  // отключена тем не менее она остается той же самой задачей
-
-  bool result = moduleFlag == mtSwitch;
-
-  if (result)
-  {
-    // для WiFi-выключателя проверяем как обычно
-    result = (switchArray != NULL &&
-              a.relay_index < relayCount &&
-              b.relay_index < relayCount &&
-              a.time_for_task == b.time_for_task &&
-              a.relay_index == b.relay_index &&
-              a.action_for_relay == b.action_for_relay &&
-              a.task_repeat == b.task_repeat);
-  }
-  else
-  {
-    // для WiFi-реле проверяем с учетом возможности наличия задачи для виртуальных реле
-    result = (relayArray != NULL &&
-              a.relay_index < relayCount &&
-              b.relay_index < relayCount &&
-              a.time_for_task == b.time_for_task &&
-              a.relay_index == b.relay_index &&
-              a.task_repeat == b.task_repeat);
-    if (result)
-    {
-      // результат будет true, если обе задачи для виртуальных реле
-      result = (relayArray[a.relay_index].relayCallback != NULL &&
-                relayArray[a.relay_index].relayCallback != NULL) ||
-               // или обе задачи для локальных реле, и у них одинаковое действие
-               (relayArray[a.relay_index].relayCallback == NULL &&
-                relayArray[b.relay_index].relayCallback == NULL &&
-                a.action_for_relay == b.action_for_relay);
-    }
-  }
-
-  return result;
-}
-
 void shSRControl::getStringValue(String &_var, const String &_val)
 {
   _var = (_val != "null") ? _val : "";
@@ -1077,39 +1038,37 @@ String shSRControl::get_argument(const String &_res, const String &_arg)
   return result;
 }
 
-String shSRControl::get_json_string_to_send(const String &_name,
-                                            const String &_m_type,
-                                            const String &_r_type,
-                                            const String &_descr,
-                                            const String &_comm,
-                                            const String &_for)
+void shSRControl::global_task_tick()
 {
-  DynamicJsonDocument doc(RELAY_DATA_SIZE);
-
-  doc[sr_name_str] = _name;
-  doc[sr_module_type_str] = _m_type;
-  doc[sr_relay_type_str] = _r_type;
-  doc[sr_descr_str] = _descr;
-  doc[sr_for_str] = _for;
-  doc[sr_response_str] = _comm;
-
-  String _res = "";
-  serializeJson(doc, _res);
-
-  return (_res);
+  if (gt_callback != NULL && gt_state && gt_timeout > 0)
+  {
+    if (millis() - gt_timer >= gt_timeout)
+    {
+      gt_timer = millis();
+      gt_callback();
+    }
+  }
 }
 
-String shSRControl::get_json_string_to_send(const String &_name, const String &_comm)
+void shSRControl::http_server_tick()
 {
-  DynamicJsonDocument doc(RELAY_DATA_SIZE);
+  if (http_server != NULL)
+  {
+    http_server->handleClient();
+    delay(1);
+  }
+}
 
-  doc[sr_name_str] = _name;
-  doc[sr_command_str] = _comm;
+void shSRControl::run_local_relay(uint8_t index, bool state)
+{
+  (void)index;
+  (void)state;
+}
 
-  String _res = "";
-  serializeJson(doc, _res);
-
-  return (_res);
+void shSRControl::run_remote_relay(uint8_t index, bool state)
+{
+  (void)index;
+  (void)state;
 }
 
 // обслуживает watchdog udp-приемника. вызывается из tick() каждого модуля:
@@ -1397,8 +1356,58 @@ bool shSRControl::load_config_file(srModuleType _mdl)
   return (result);
 }
 
+bool shSRControl::compare_task_data(const shSchedulerData &a,
+                                    const shSchedulerData &b)
+{
+  // состояние статуса задачи не учитываем, задача может быть активна или
+  // отключена тем не менее она остается той же самой задачей
+
+  bool result = moduleFlag == mtSwitch;
+
+  if (result)
+  {
+    // для WiFi-выключателя проверяем как обычно
+    result = (switchArray != NULL &&
+              a.relay_index < relayCount &&
+              b.relay_index < relayCount &&
+              a.time_for_task == b.time_for_task &&
+              a.relay_index == b.relay_index &&
+              a.action_for_relay == b.action_for_relay &&
+              a.task_repeat == b.task_repeat);
+  }
+  else
+  {
+    // для WiFi-реле проверяем с учетом возможности наличия задачи для виртуальных реле
+    result = (relayArray != NULL &&
+              a.relay_index < relayCount &&
+              b.relay_index < relayCount &&
+              a.time_for_task == b.time_for_task &&
+              a.relay_index == b.relay_index &&
+              a.task_repeat == b.task_repeat);
+    if (result)
+    {
+      // результат будет true, если обе задачи для виртуальных реле
+      result = (relayArray[a.relay_index].relayCallback != NULL &&
+                relayArray[a.relay_index].relayCallback != NULL) ||
+               // или обе задачи для локальных реле, и у них одинаковое действие
+               (relayArray[a.relay_index].relayCallback == NULL &&
+                relayArray[b.relay_index].relayCallback == NULL &&
+                a.action_for_relay == b.action_for_relay);
+    }
+  }
+
+  return result;
+}
+
 void shSRControl::checkTasksList()
 {
+  static unsigned long tasks_timer = 0;
+  if (millis() - tasks_timer < 1000ul)
+  {
+    return;
+  }
+  tasks_timer = millis();
+
   static unsigned long ntp_timeout = 30;
 
   if (time(nullptr) > SR_MIN_VALID_TIME)
@@ -1520,17 +1529,6 @@ void shSRControl::normalize_task_repeat(shSchedulerData &_task)
   {
     _task.task_repeat = TR_DAILY;
   }
-}
-void shSRControl::run_local_relay(uint8_t index, bool state)
-{
-  (void)index;
-  (void)state;
-}
-
-void shSRControl::run_remote_relay(uint8_t index, bool state)
-{
-  (void)index;
-  (void)state;
 }
 
 bool shSRControl::is_valid_button(uint8_t _idx) const
@@ -1680,6 +1678,41 @@ void shSRControl::get_relay_data_json(JsonObject &rel,
   rel[sr_descr_str] = _descr;
   rel[sr_ip_addr_str] = _ip.toString();
   rel[sr_relay_type_str] = _type;
+}
+
+String shSRControl::get_json_string_to_send(const String &_name,
+                                            const String &_m_type,
+                                            const String &_r_type,
+                                            const String &_descr,
+                                            const String &_comm,
+                                            const String &_for)
+{
+  DynamicJsonDocument doc(RELAY_DATA_SIZE);
+
+  doc[sr_name_str] = _name;
+  doc[sr_module_type_str] = _m_type;
+  doc[sr_relay_type_str] = _r_type;
+  doc[sr_descr_str] = _descr;
+  doc[sr_for_str] = _for;
+  doc[sr_response_str] = _comm;
+
+  String _res = "";
+  serializeJson(doc, _res);
+
+  return (_res);
+}
+
+String shSRControl::get_json_string_to_send(const String &_name, const String &_comm)
+{
+  DynamicJsonDocument doc(RELAY_DATA_SIZE);
+
+  doc[sr_name_str] = _name;
+  doc[sr_command_str] = _comm;
+
+  String _res = "";
+  serializeJson(doc, _res);
+
+  return (_res);
 }
 
 void shSRControl::handleGetConfigPage()
@@ -2572,7 +2605,7 @@ private:
   String get_local_relay_type(int8_t index);
   void switch_local_relay(int8_t index);
   void set_local_relay_state(int8_t index, bool state, bool save_state = true);
-  String get_relay_state(int8_t index);
+  String get_relay_state(int8_t index) const;
 
   void handleGetRelayConfig();
   void handleRelaySwitch();
@@ -2623,10 +2656,10 @@ public:
    *
    * @return true если реле добавлено успешно, иначе false
    */
-  bool addRelay(const String &relay_name,
-                srRelayCallback relay_callback,
-                int8_t relay_button_pin = -1,
-                const String &relay_description = "");
+  bool addVirtualRelay(const String &relay_name,
+                       srRelayCallback relay_callback,
+                       int8_t relay_button_pin = -1,
+                       const String &relay_description = "");
 
   /**
    * @brief включить/выключить озвучивание нажатия локальных кнопок
@@ -2686,13 +2719,6 @@ public:
   void setRelayState(const String &_name, bool state);
 
   /**
-   * @brief установить состояние всех локальных реле
-   *
-   * @param state новое состояние реле; true - включено, иначе выключено;
-   */
-  void setStateForAll(bool state);
-
-  /**
    * @brief получение информации о текущем состоянии реле (включено/отключено)
    *
    * @param index  индекс реле в массиве
@@ -2709,6 +2735,13 @@ public:
    * @return String  "on" - включено; "off" - отключено
    */
   String getRelayState(const String &_name) const;
+
+  /**
+   * @brief установить состояние всех локальных реле
+   *
+   * @param state новое состояние реле; true - включено, иначе выключено;
+   */
+  void setStateForAll(bool state);
 
   /**
    * @brief сохранение и восстановление последнего состояния реле при перезапуске модуля
@@ -2915,7 +2948,7 @@ void shRelayControl::set_local_relay_state(int8_t index, bool state, bool save_s
   }
 }
 
-String shRelayControl::get_relay_state(int8_t index)
+String shRelayControl::get_relay_state(int8_t index) const
 {
   String result = sr_off_str;
 
@@ -3169,10 +3202,10 @@ bool shRelayControl::addRelay(const String &relay_name,
   return (result);
 }
 
-bool shRelayControl::addRelay(const String &relay_name,
-                              srRelayCallback relay_callback,
-                              int8_t relay_button_pin,
-                              const String &relay_description)
+bool shRelayControl::addVirtualRelay(const String &relay_name,
+                                     srRelayCallback relay_callback,
+                                     int8_t relay_button_pin,
+                                     const String &relay_description)
 {
   bool result = false;
   if (relayCount > 0 && relayArray != NULL)
@@ -3288,12 +3321,7 @@ void shRelayControl::tick()
   }
 
   // проверка списка планировщика задач
-  static unsigned long tasks_timer = 0;
-  if (millis() - tasks_timer >= 1000ul)
-  {
-    tasks_timer = millis();
-    checkTasksList();
-  }
+  checkTasksList();
 
   // проверка входящих udp-пакетов
   if (udp != NULL)
@@ -3307,21 +3335,10 @@ void shRelayControl::tick()
   }
 
   // обработка запросов сервера
-  if (http_server)
-  {
-    http_server->handleClient();
-  }
-  delay(1);
+  http_server_tick();
 
-  // запускаем привязанную функцию
-  if (gt_callback != NULL && gt_state && gt_timeout > 0)
-  {
-    if (millis() - gt_timer >= gt_timeout)
-    {
-      gt_timer = millis();
-      gt_callback();
-    }
-  }
+  // работаем с глобальной задачей
+  global_task_tick();
 }
 
 void shRelayControl::switchRelay(int8_t index)
@@ -3344,6 +3361,16 @@ void shRelayControl::setRelayState(const String &_name, bool state)
   set_local_relay_state(getRelayIndexByName(_name), state);
 }
 
+String shRelayControl::getRelayState(int8_t index) const
+{
+  return (get_relay_state(index));
+}
+
+String shRelayControl::getRelayState(const String &_name) const
+{
+  return (get_relay_state(getRelayIndexByName(_name)));
+}
+
 void shRelayControl::setStateForAll(bool state)
 {
   for (int8_t i = 0; i < relayCount; i++)
@@ -3354,6 +3381,11 @@ void shRelayControl::setStateForAll(bool state)
   {
     save_config_file(mtRelay);
   }
+}
+
+void shRelayControl::setSaveStateOfRelay(bool _state)
+{
+  save_state_of_relay = _state;
 }
 
 bool shRelayControl::getSaveStateOfRelay() const
@@ -3994,7 +4026,6 @@ void shSwitchControl::inject_relay_addresses(DynamicJsonDocument &doc)
 
 // ==== public =======================================
 
-
 shSwitchControl::shSwitchControl() { moduleFlag = mtSwitch; }
 
 void shSwitchControl::init(uint8_t _switch_count)
@@ -4145,12 +4176,7 @@ void shSwitchControl::tick()
   }
 
   // проверка списка планировщика задач
-  static unsigned long tasks_timer = 0;
-  if (millis() - tasks_timer >= 1000ul)
-  {
-    tasks_timer = millis();
-    checkTasksList();
-  }
+  checkTasksList();
 
   // проверка доступности реле через заданный интервал
   static unsigned long checkTimer = 0;
@@ -4184,21 +4210,10 @@ void shSwitchControl::tick()
   }
 
   // обработка запросов сервера
-  if (http_server)
-  {
-    http_server->handleClient();
-  }
-  delay(1);
+  http_server_tick();
 
-  // запускаем привязанную функцию
-  if (gt_callback != NULL && gt_state && gt_timeout > 0)
-  {
-    if (millis() - gt_timer >= gt_timeout)
-    {
-      gt_timer = millis();
-      gt_callback();
-    }
-  }
+  // работаем с глобальной задачей
+  global_task_tick();
 }
 
 void shSwitchControl::switchRelay(int8_t index)
@@ -4251,4 +4266,3 @@ void shSwitchControl::findRelays()
 {
   find_remote_relays();
 }
-

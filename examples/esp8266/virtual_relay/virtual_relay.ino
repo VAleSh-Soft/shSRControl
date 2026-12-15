@@ -71,7 +71,7 @@ void setup()
   relay_control.setUdpPort(LOCAL_PORT);
 
   // добавляем виртуальное реле
-  relay_control.addRelay("relay1", relay_callback, BUTTON_1_PIN);
+  relay_control.addVirtualRelay("relay1", relay_callback, BUTTON_1_PIN);
 
   // подключаем Web-интерфейс
   if (FILESYSTEM.begin())

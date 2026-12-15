@@ -58,7 +58,7 @@ void setup()
   // конфигурации еще нету
   relay_control.setUdpPort(LOCAL_PORT);
 
-  // заполняем данные локальных реле (локальная кнопка - только для первого реле)
+  // добавляем локальные реле (локальная кнопка - только для первого реле)
   relay_control.addRelay("relay1", 16, LOW, BUTTON_1_PIN);
   relay_control.addRelay("relay2", 18, LOW);
 

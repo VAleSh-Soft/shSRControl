@@ -90,7 +90,7 @@ void setup()
   relay_control.init(1);
 
   // добавляем виртуальное реле, локальная кнопка подключена к пину D5
-  relay_control.addRelay("relay1", virtual_relay_callback, BUTTON_1_PIN);
+  relay_control.addVirtualRelay("relay1", virtual_relay_callback, BUTTON_1_PIN);
   // добавляем глобальную задачу; задача будет выполняться один раз в секунду
   relay_control.addGlobalTask(1000ul, global_task, false);
 
