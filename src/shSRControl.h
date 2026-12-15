@@ -16,7 +16,6 @@
 #endif
 #include <WiFiUdp.h>
 #include <FS.h>
-#include <new>
 #include <time.h>
 #include <ArduinoJson.h>
 #include "extras/c_page.h"
@@ -395,7 +394,14 @@ protected:
 
   void getStringValue(String &_var, const String &_val);
   IPAddress get_broadcast_address();
-  bool get_value_of_argument(const String &_res, const String &_arg, String &_str);
+  bool get_value_of_argument(const String &_res,
+                             const String &_arg,
+                             String &_str,
+                             bool allow_empty = false);
+  bool get_value_of_argument(DynamicJsonDocument &_doc,
+                             const String &_arg,
+                             String &_str,
+                             bool allow_empty = false);
   bool send_udp_packet(const IPAddress &address, const char *buf, size_t bufSize);
   bool get_udp_string(String &_str, int _size);
   String get_argument(const String &_res, const String &_arg);
@@ -952,7 +958,7 @@ IPAddress shSRControl::get_broadcast_address()
   return (result);
 }
 
-bool shSRControl::get_value_of_argument(const String &_res, const String &_arg, String &_str)
+bool shSRControl::get_value_of_argument(const String &_res, const String &_arg, String &_str, bool allow_empty)
 {
   DynamicJsonDocument doc(RELAY_DATA_SIZE);
 
@@ -960,7 +966,7 @@ bool shSRControl::get_value_of_argument(const String &_res, const String &_arg, 
   bool result = !error;
   if (result)
   {
-    result = !doc[_arg].isNull();
+    result = get_value_of_argument(doc, _arg, _str, allow_empty);
   }
   else
   {
@@ -968,9 +974,26 @@ bool shSRControl::get_value_of_argument(const String &_res, const String &_arg, 
     SRC_PRINTLN(error.f_str());
   }
 
+  return result;
+}
+
+bool shSRControl::get_value_of_argument(DynamicJsonDocument &_doc,
+                                        const String &_arg,
+                                        String &_str,
+                                        bool allow_empty)
+{
+  bool result = !_doc[_arg].isNull();
+
   if (result)
   {
-    _str = doc[_arg].as<String>();
+    if (_doc[_arg].as<String>() != "" || allow_empty)
+    {
+      _str = _doc[_arg].as<String>();
+    }
+    else
+    {
+      result = false;
+    }
   }
 
   return result;
@@ -1055,8 +1078,8 @@ void shSRControl::http_server_tick()
   if (http_server != NULL)
   {
     http_server->handleClient();
-    delay(1);
   }
+  delay(1);
 }
 
 void shSRControl::run_local_relay(uint8_t index, bool state)
@@ -1217,10 +1240,11 @@ bool shSRControl::load_setting(srModuleType _mdl, DynamicJsonDocument &doc)
   case mtNtp:
   {
     ntp_enabled = doc[sr_ntp_enabled_str].as<bool>();
-    ntp_server1 = doc[sr_ntp_server1_str].as<String>();
-    ntp_server2 = doc[sr_ntp_server2_str].as<String>();
-    ntp_server3 = doc[sr_ntp_server3_str].as<String>();
-    tz_offset = doc[sr_tz_str].as<time_t>();
+    get_value_of_argument(doc, sr_ntp_server1_str, ntp_server1);
+    get_value_of_argument(doc, sr_ntp_server2_str, ntp_server2, true);
+    get_value_of_argument(doc, sr_ntp_server3_str, ntp_server3, true);
+    time_t tz = doc[sr_tz_str].as<time_t>();
+    tz_offset = (tz > 840 * 60) ? 840 * 60 : ((tz < -720 * 60) ? -720 * 60 : tz);
 
     // применяем новые NTP настройки
     if (ntp_enabled)
@@ -1388,7 +1412,7 @@ bool shSRControl::compare_task_data(const shSchedulerData &a,
     {
       // результат будет true, если обе задачи для виртуальных реле
       result = (relayArray[a.relay_index].relayCallback != NULL &&
-                relayArray[a.relay_index].relayCallback != NULL) ||
+                relayArray[b.relay_index].relayCallback != NULL) ||
                // или обе задачи для локальных реле, и у них одинаковое действие
                (relayArray[a.relay_index].relayCallback == NULL &&
                 relayArray[b.relay_index].relayCallback == NULL &&
@@ -1764,7 +1788,7 @@ void shSRControl::handleGetConfigSchedulerPage()
 void shSRControl::handleReadTasksSetting()
 {
   // clear() обязателен: иначе createNestedArray добавит второй t_list
-  static DynamicJsonDocument doc(CONFIG_SIZE);
+  DynamicJsonDocument doc(CONFIG_SIZE);
   doc.clear();
 
   // получаем список задач
@@ -1870,6 +1894,7 @@ void shSRControl::handleWriteTimeData()
                          .tv_usec = (suseconds_t)doc[sr_ms_str].as<uint32_t>() * 1000};
     settimeofday(&tv, nullptr);
     int32_t tz = doc[sr_tz_str].as<time_t>();
+    tz = (tz > 840 * 60) ? 840 * 60 : ((tz < -720 * 60) ? -720 * 60 : tz);
     bool save_ntp = (tz != tz_offset);
     tz_offset = tz;
     // если изменилось смещение по часовому поясу, пересохранить настройки
@@ -1930,7 +1955,7 @@ void shSRControl::handleWriteNtpData()
   load_setting(mtNtp, doc);
 
   // сохраняем настройки
-  save_config_file(mtNtp, doc);
+  save_config_file(mtNtp);
 
   http_server->send(200, FPSTR(SR_TEXT_HTML), F("OK"));
 }
@@ -2163,7 +2188,7 @@ bool shSRControl::addTaskToList(shSchedulerData &_task)
   }
 
   // если задача не была найдена, то добавляем ее в список
-  static DynamicJsonDocument doc(CONFIG_SIZE);
+  DynamicJsonDocument doc(CONFIG_SIZE);
   doc.clear();
   get_config_json_doc(doc, mtTasks);
   JsonObject task = doc[sr_t_list_str].as<JsonArray>().createNestedObject();
@@ -2226,7 +2251,7 @@ bool shSRControl::delTaskInList(uint8_t _idx)
   uint8_t x = tasksCount;
 
   tasksArray[_idx].time_for_task = -1;
-  static DynamicJsonDocument doc(CONFIG_SIZE);
+  DynamicJsonDocument doc(CONFIG_SIZE);
   doc.clear();
   get_config_json_doc(doc, mtTasks);
   load_setting(mtTasks, doc);
@@ -2932,7 +2957,7 @@ void shRelayControl::switch_local_relay(int8_t index)
 
 void shRelayControl::set_local_relay_state(int8_t index, bool state, bool save_state)
 {
-  if ((index >= 0) && (index < relayCount))
+  if ((index >= 0) && (index < relayCount) && relayArray[index].relayPin >= 0)
   {
     if (!relayArray[index].relayControlLevel)
     {
@@ -3117,6 +3142,11 @@ void shRelayControl::handleSetRelayConfig()
 
 void shRelayControl::run_local_relay(uint8_t index, bool state)
 {
+  if (index >= relayCount || relayArray == NULL)
+  {
+    return;
+  }
+
   if (relayArray[index].relayCallback != NULL)
   {
     print_local_relay_state(index, sr_run_str);
@@ -3248,7 +3278,7 @@ void shRelayControl::attachWebInterface(shWebServer *_server,
   {
     for (uint8_t i = 0; i < relayCount; i++)
     {
-      if (relayArray[i].relayLastState)
+      if (relayArray[i].relayLastState && relayArray[i].relayPin >= 0)
       {
         uint8_t lev = (relayArray[i].relayControlLevel) ? HIGH : LOW;
         digitalWrite(relayArray[i].relayPin, lev);
@@ -3784,6 +3814,11 @@ void shSwitchControl::run_virtual_button(int8_t index)
 
 void shSwitchControl::run_remote_relay(uint8_t index, bool state)
 {
+  if (index >= relayCount || switchArray == NULL)
+  {
+    return;
+  }
+
   if (switchArray[index].relayType == sr_virtual_str)
   {
     if (switchArray[index].relayAddress != IPAddress(0ul))

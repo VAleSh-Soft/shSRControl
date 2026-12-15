@@ -573,8 +573,8 @@ void setRelayState(const String &_name, bool state);
 
 получение текущего состояния реле; доступно только для модуля WiFi-реле
 ```
-String shRelayControl::getRelayState(int8_t index);
-String shRelayControl::getRelayState(const String &_name);
+String shRelayControl::getRelayState(int8_t index) const;
+String shRelayControl::getRelayState(const String &_name) const;
 ```
 здесь:
 - `index` - индекс реле в массиве;

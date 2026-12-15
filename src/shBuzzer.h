@@ -32,9 +32,9 @@ public:
 
 // ===================================================
 
-static shBuzzer bzr;
+inline shBuzzer bzr;
 
-static void buzzerTick()
+inline void buzzerTick()
 {
   bzr.beep();
   if (bzr.decBipCount() == 0)
