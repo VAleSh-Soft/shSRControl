@@ -30,6 +30,7 @@
 #ifdef SH_LOG_OFF
 #define SRC_PRINT(x)
 #define SRC_PRINTLN(x)
+#define PRINT_LOCAL_RELAY_STATE(x, y)
 #else
 #define SRC_PRINT(x)     \
   {                      \
@@ -44,6 +45,23 @@
     {                     \
       serial->println(x); \
     }                     \
+  }
+#define PRINT_LOCAL_RELAY_STATE(x, y)            \
+  {                                              \
+    if (serial && logOn)                         \
+    {                                            \
+      if (relayArray[x].relayName != "")         \
+      {                                          \
+        Serial.print(relayArray[x].relayName);   \
+      }                                          \
+      else                                       \
+      {                                          \
+        Serial.print(F("no name relay index ")); \
+        Serial.print(x);                         \
+      }                                          \
+      Serial.print(F(": state - "));             \
+      Serial.println(y);                         \
+    }                                            \
   }
 #endif
 
@@ -1830,7 +1848,7 @@ void shSRControl::handleWriteTasksSetting()
 {
   if (!http_server->hasArg(F("plain")))
   {
-    http_server->send(400, FPSTR(SR_TEXT_PLAIN), F("NO"));
+    http_server->send(400, FPSTR(SR_TEXT_PLAIN), sr_no_str);
     SRC_PRINTLN(F("The task list could not be saved - the data was not received"));
     return;
   }
@@ -1844,7 +1862,7 @@ void shSRControl::handleWriteTasksSetting()
   DeserializationError err = deserializeJson(doc, json);
   if (err || !doc["t_list"].is<JsonArray>())
   {
-    http_server->send(400, FPSTR(SR_TEXT_PLAIN), F("BAD JSON"));
+    http_server->send(400, FPSTR(SR_TEXT_PLAIN), sr_no_str);
     SRC_PRINTLN(F("The task list could not be saved - the JSON data format is incorrect"));
     return;
   }
@@ -1877,7 +1895,7 @@ void shSRControl::handleWriteTimeData()
 {
   if (http_server->hasArg(F("plain")) == false)
   {
-    http_server->send(400, FPSTR(SR_TEXT_PLAIN), F("BAD JSON"));
+    http_server->send(400, FPSTR(SR_TEXT_PLAIN), sr_no_str);
     SRC_PRINTLN(F("The time could not be synchronized - the data was not received"));
     return;
   }
@@ -1907,7 +1925,7 @@ void shSRControl::handleWriteTimeData()
     tm m_time;
     if (!getLocalTime(&m_time, 0))
     {
-      http_server->send(400, FPSTR(SR_TEXT_PLAIN), F("BAD JSON"));
+      http_server->send(400, FPSTR(SR_TEXT_PLAIN), sr_no_str);
       return;
     }
     http_server->send(200, FPSTR(SR_TEXT_PLAIN), F("OK"));
@@ -1918,7 +1936,7 @@ void shSRControl::handleWriteTimeData()
     SRC_PRINTLN(F("The time could not be synchronized - the JSON data format is incorrect"));
   }
 
-  http_server->send(400, FPSTR(SR_TEXT_PLAIN), F("BAD JSON"));
+  http_server->send(400, FPSTR(SR_TEXT_PLAIN), sr_no_str);
 }
 
 void shSRControl::handleReadNtpData()
@@ -1936,7 +1954,7 @@ void shSRControl::handleWriteNtpData()
 {
   if (!http_server->hasArg(F("plain")))
   {
-    http_server->send(400, FPSTR(SR_TEXT_PLAIN), F("NO"));
+    http_server->send(400, FPSTR(SR_TEXT_PLAIN), sr_no_str);
     SRC_PRINTLN(F("Failed to save NTP data - no data was received"));
     return;
   }
@@ -1947,7 +1965,7 @@ void shSRControl::handleWriteNtpData()
   DeserializationError err = deserializeJson(doc, json);
   if (err)
   {
-    http_server->send(400, FPSTR(SR_TEXT_PLAIN), F("BAD JSON"));
+    http_server->send(400, FPSTR(SR_TEXT_PLAIN), sr_no_str);
     SRC_PRINTLN(F("Failed to save NTP data - the JSON data format is incorrect"));
     return;
   }
@@ -2638,7 +2656,7 @@ private:
   void handleSetRelayConfig();
 
   void run_local_relay(uint8_t index, bool state) override;
-  void print_local_relay_state(int8_t index, const String &state);
+  void run_virtual_relay(uint8_t index);
 
 public:
   /**
@@ -2908,8 +2926,7 @@ void shRelayControl::setState(int8_t relay_index,
       // виртуальные реле срабатывают только на команду switch
       if (comm == sr_switch_str)
       {
-        print_local_relay_state(relay_index, sr_run_str);
-        relayArray[relay_index].relayCallback();
+        run_virtual_relay(relay_index);
       }
     }
     else
@@ -2969,7 +2986,7 @@ void shRelayControl::set_local_relay_state(int8_t index, bool state, bool save_s
     {
       save_config_file(mtRelay);
     }
-    print_local_relay_state(index, get_relay_state(index));
+    PRINT_LOCAL_RELAY_STATE(index, get_relay_state(index));
   }
 }
 
@@ -3022,8 +3039,7 @@ void shRelayControl::handleRelaySwitch()
         // виртуальные реле реагируют только на команду переключить
         if (comm == sr_switch_str)
         {
-          print_local_relay_state(index, sr_run_str);
-          relayArray[index].relayCallback();
+          run_virtual_relay(index);
 
           http_server->send(200, FPSTR(SR_TEXT_HTML), sr_off_str);
         }
@@ -3116,7 +3132,7 @@ void shRelayControl::handleSetRelayConfig()
 {
   if (http_server->hasArg(F("plain")) == false)
   {
-    http_server->send(400, FPSTR(SR_TEXT_HTML), F("<p align='center'>The settings could not be saved. Try again...</p>"));
+    http_server->send(400, FPSTR(SR_TEXT_HTML), sr_no_str);
     SRC_PRINTLN(F("Failed to save configuration data, no data"));
     return;
   }
@@ -3128,6 +3144,7 @@ void shRelayControl::handleSetRelayConfig()
   DeserializationError error = deserializeJson(doc, json);
   if (error)
   {
+    http_server->send(400, FPSTR(SR_TEXT_HTML), sr_no_str);
     SRC_PRINTLN(F("Failed to save configuration data, invalid json data"));
     SRC_PRINTLN(error.f_str());
   }
@@ -3149,8 +3166,7 @@ void shRelayControl::run_local_relay(uint8_t index, bool state)
 
   if (relayArray[index].relayCallback != NULL)
   {
-    print_local_relay_state(index, sr_run_str);
-    relayArray[index].relayCallback();
+    run_virtual_relay(index);
   }
   else
   {
@@ -3158,24 +3174,15 @@ void shRelayControl::run_local_relay(uint8_t index, bool state)
   }
 }
 
-void shRelayControl::print_local_relay_state(int8_t index, const String &state)
+void shRelayControl::run_virtual_relay(uint8_t index)
 {
-#ifndef SH_LOG_OFF
-  if (relayArray[index].relayName != "")
+  if (index >= relayCount || relayArray == NULL || relayArray[index].relayCallback == NULL)
   {
-    SRC_PRINT(relayArray[index].relayName);
+    return;
   }
-  else
-  {
-    SRC_PRINT(F("no name relay index "));
-    SRC_PRINT(index);
-  }
-  SRC_PRINT(F(": state - "));
-  SRC_PRINTLN(state);
-#else
-  (void)index;
-  (void)state;
-#endif
+
+  PRINT_LOCAL_RELAY_STATE(index, sr_run_str);
+  relayArray[index].relayCallback();
 }
 
 // ==== public =======================================
@@ -3339,8 +3346,7 @@ void shRelayControl::tick()
         bzr.btnBeep(); // одиночный пик на каждое нажатие любой кнопки
         if (relayArray[i].relayCallback != NULL)
         {
-          print_local_relay_state(i, sr_run_str);
-          relayArray[i].relayCallback();
+          run_virtual_relay(i);
         }
         else
         {
@@ -3993,7 +3999,7 @@ void shSwitchControl::handleSetSwitchConfig()
 {
   if (http_server->hasArg(F("plain")) == false)
   {
-    http_server->send(400, FPSTR(SR_TEXT_HTML), F("<p align='center'>The settings could not be saved. Try again...</p>"));
+    http_server->send(400, FPSTR(SR_TEXT_HTML), sr_no_str);
     SRC_PRINTLN(F("Failed to save configuration data, no data"));
     return;
   }
@@ -4005,6 +4011,7 @@ void shSwitchControl::handleSetSwitchConfig()
   DeserializationError error = deserializeJson(doc, json);
   if (error)
   {
+    http_server->send(400, FPSTR(SR_TEXT_HTML), sr_no_str);
     SRC_PRINTLN(F("Failed to save configuration data, invalid json data"));
     SRC_PRINTLN(error.f_str());
   }
