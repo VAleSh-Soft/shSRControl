@@ -326,6 +326,7 @@
     </div>
     <script>
       const DATA_URL = "/get_config";
+      var _udp_port;
       var dest;
       var relayTypes = {};
       function showAlert(doc) {
@@ -355,6 +356,14 @@
       }
       function sendData() {
         if (!checkName()) {
+          return;
+        }
+        if (
+          _udp_port != document.getElementById("udp_port").value &&
+          !confirm(
+            "Изменен UDP-порт, для продолжения нормальной работы модуль будет перезагружен. Продолжать?",
+          )
+        ) {
           return;
         }
         document.getElementById("btn_save").disabled = "disabled";
@@ -388,7 +397,7 @@
         xhr.onreadystatechange = function () {
           if (xhr.status == 200) {
             document.head.innerHTML =
-              "<META http-equiv='refresh' content='1;URL=/'>";
+              "<META http-equiv='refresh' content='5;URL=/'>";
             document.body.innerHTML = this.responseText;
           } else {
             alert("Ошибка сохранения настроек: " + xhr.status);
@@ -416,6 +425,7 @@
             if (doc.module_name != "null")
               document.getElementById("module_name").value = doc.module_name;
             document.getElementById("udp_port").value = doc.udp_port;
+            _udp_port = doc.udp_port;
             if (doc.udp_en == 1) {
               document.getElementById("udp_port").removeAttribute("disabled");
             }

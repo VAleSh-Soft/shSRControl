@@ -430,6 +430,7 @@ protected:
   virtual void run_local_relay(uint8_t index, bool state);
   virtual void run_remote_relay(uint8_t index, bool state);
   virtual void find_remote_relays() {}
+  virtual void inject_relay_addresses(DynamicJsonDocument &_doc);
 
   void handle_udp_watchdog(bool received);
 
@@ -481,6 +482,8 @@ protected:
   void handleWriteNtpData();
   void handleGetConfig(const String &_msg);
   void handleRestartModule();
+
+  void handleSetConfig();
 
 public:
   shSRControl() {};
@@ -1110,6 +1113,11 @@ void shSRControl::run_remote_relay(uint8_t index, bool state)
 {
   (void)index;
   (void)state;
+}
+
+void shSRControl::inject_relay_addresses(DynamicJsonDocument &_doc)
+{
+  (void)_doc;
 }
 
 // обслуживает watchdog udp-приемника. вызывается из tick() каждого модуля:
@@ -1985,9 +1993,70 @@ void shSRControl::handleGetConfig(const String &_msg)
 
 void shSRControl::handleRestartModule()
 {
-  http_server->send(200, FPSTR(SR_TEXT_HTML), F("<META http-equiv='refresh' content='5;URL=/'><p align='center'>Restart module...</p>"));
-  delay(2000);
+  http_server->send(200, FPSTR(SR_TEXT_HTML), sr_ok_str);
+  delay(1000);
   ESP.restart();
+}
+
+void shSRControl::handleSetConfig()
+{
+  uint16_t lastPort = udpPort;
+  String json = http_server->arg(F("plain"));
+
+  DynamicJsonDocument doc(CONFIG_SIZE);
+
+  DeserializationError error = deserializeJson(doc, json);
+  if (error)
+  {
+    http_server->send(400, FPSTR(SR_TEXT_HTML), sr_no_str);
+    SRC_PRINTLN(F("Failed to save configuration data, invalid json data"));
+    SRC_PRINTLN(error.f_str());
+  }
+  else
+  {
+    uint16_t newPort = doc[sr_udp_port_str].isNull() ? udpPort
+                                                     : doc[sr_udp_port_str].as<uint16_t>();
+    if (newPort == 0)
+    {
+      newPort = SR_DEFAULT_UDP_PORT;
+    }
+    bool restart = (newPort != udpPort);
+
+    load_setting(moduleFlag, doc);
+    if (moduleFlag == mtSwitch)
+    { // браузер не передает addr, поэтому дополняем полученный JSON адресами
+      // удаленных реле из памяти, чтобы не выделять дополнительно память для
+      // doc еще и в save_config_file(); для той же esp-01 это непозволительная
+      // роскошь;
+      inject_relay_addresses(doc);
+    }
+    if (save_config_file(moduleFlag, doc))
+    {
+      if (!restart)
+      {
+        http_server->send(200, FPSTR(SR_TEXT_HTML), F("<p align='center'>Save settings...</p>"));
+        if (moduleFlag == mtSwitch)
+        {
+          find_remote_relays();
+        }
+      }
+      else
+      {
+        // если изменился номер порта, перезагрузить модуль
+        SRC_PRINTLN("");
+        SRC_PRINTLN(F("The UDP port number has changed; the module will be restarted, wait..."));
+        SRC_PRINTLN("");
+        http_server->send(200, FPSTR(SR_TEXT_HTML), F("<p align='center'>The module will be restarted, wait...</p>"));
+        delay(1000);
+        ESP.restart();
+      }
+    }
+    else
+    {
+      udpPort = lastPort;
+      http_server->send(400, FPSTR(SR_TEXT_HTML), sr_no_str);
+    }
+  }
 }
 
 // ==== public =======================================
@@ -3137,24 +3206,7 @@ void shRelayControl::handleSetRelayConfig()
     return;
   }
 
-  String json = http_server->arg(F("plain"));
-
-  DynamicJsonDocument doc(CONFIG_SIZE);
-
-  DeserializationError error = deserializeJson(doc, json);
-  if (error)
-  {
-    http_server->send(400, FPSTR(SR_TEXT_HTML), sr_no_str);
-    SRC_PRINTLN(F("Failed to save configuration data, invalid json data"));
-    SRC_PRINTLN(error.f_str());
-  }
-  else
-  {
-    http_server->send(200, FPSTR(SR_TEXT_HTML), F("<p align='center'>Save settings...</p>"));
-
-    load_setting(mtRelay, doc);
-    save_config_file(mtRelay, doc);
-  }
+  handleSetConfig();
 }
 
 void shRelayControl::run_local_relay(uint8_t index, bool state)
@@ -3454,12 +3506,11 @@ private:
 
   int8_t addRelayToListOfRemoteRelays(const String &relay_name,
                                       const String &relay_type);
-  void clearListOfRemoteRelays();
   void handleGetSwitchConfig();
   void handleGetListOfRemoteRelays();
   void handleRemoteRelaySwitch();
   void handleSetSwitchConfig();
-  void inject_relay_addresses(DynamicJsonDocument &doc);
+  void inject_relay_addresses(DynamicJsonDocument &doc) override;
 
 public:
   /**
@@ -3886,15 +3937,6 @@ int8_t shSwitchControl::addRelayToListOfRemoteRelays(const String &relay_name,
   return -1;
 }
 
-void shSwitchControl::clearListOfRemoteRelays()
-{
-  for (uint8_t i = 0; i < SR_SIZE_LIST_OF_REMOTE_RELAYS; i++)
-  {
-    listOfRemoteRelays[i][0] = "";
-    listOfRemoteRelays[i][1] = "";
-  }
-}
-
 void shSwitchControl::handleGetSwitchConfig()
 {
   handleGetConfig(get_config_json_string(mtSwitch));
@@ -4004,41 +4046,7 @@ void shSwitchControl::handleSetSwitchConfig()
     return;
   }
 
-  String json = http_server->arg(F("plain"));
-
-  DynamicJsonDocument doc(CONFIG_SIZE);
-
-  DeserializationError error = deserializeJson(doc, json);
-  if (error)
-  {
-    http_server->send(400, FPSTR(SR_TEXT_HTML), sr_no_str);
-    SRC_PRINTLN(F("Failed to save configuration data, invalid json data"));
-    SRC_PRINTLN(error.f_str());
-  }
-  else
-  {
-    http_server->send(200, FPSTR(SR_TEXT_HTML), F("<p align='center'>Save settings...</p>"));
-
-    if (!doc[sr_udp_port_str].isNull())
-    {
-      if (doc[sr_udp_port_str].as<uint16_t>() != udpPort)
-      {
-        // если изменился номер порта, очистить список доступных удаленных реле
-        // потому что с новым портом реле из списка станут недоступными
-        clearListOfRemoteRelays();
-      }
-    }
-
-    load_setting(mtSwitch, doc);
-    // браузер не передает addr, поэтому дополняем полученный JSON адресами
-    // удаленных реле из памяти, чтобы не выделять дополнительно память для
-    // doc еще и в save_config_file(), для той же esp-01 это непозволительная
-    // роскошь; возможно, это поможет избежать краха МК во время сохранения
-    // настроек в Web-интерфейсе, которые иногда имели место быть
-    inject_relay_addresses(doc);
-    save_config_file(mtSwitch, doc);
-    find_remote_relays();
-  }
+  handleSetConfig();
 }
 
 void shSwitchControl::inject_relay_addresses(DynamicJsonDocument &doc)

@@ -60,11 +60,11 @@ private:
 // счетчик вложенности: load_config_file вызывает save_config_file, когда
 // файл не найден. без счетчика первый деструктор вернул бы watchdog в строй
 // раньше времени.
-
-#if defined(ARDUINO_ARCH_ESP8266)
-inline int8_t sr_wdt_depth = 0;
-#endif
-
+inline int8_t &sr_wdt_depth()
+{
+  static int8_t depth = 0;
+  return depth;
+}
 
 class srFlashWdtGuard
 {
@@ -72,7 +72,7 @@ public:
   srFlashWdtGuard()
   {
 #if defined(ARDUINO_ARCH_ESP8266)
-    if (sr_wdt_depth++ == 0)
+    if (sr_wdt_depth()++ == 0)
     {
       ESP.wdtDisable();
     }
@@ -82,7 +82,7 @@ public:
   ~srFlashWdtGuard()
   {
 #if defined(ARDUINO_ARCH_ESP8266)
-    if (--sr_wdt_depth == 0)
+    if (--sr_wdt_depth() == 0)
     {
       ESP.wdtFeed();
       // явный аргумент обязателен: wdtEnable объявлена в двух перегрузках
